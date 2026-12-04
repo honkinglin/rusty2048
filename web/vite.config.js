@@ -9,10 +9,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/cdnjs\.cloudflare\.com\/.*/i,
+            urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'cdn-cache',
+              cacheName: 'font-cache',
               expiration: {
                 maxEntries: 10,
                 maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
@@ -35,9 +35,9 @@ export default defineConfig({
       manifest: {
         name: 'Rusty2048',
         short_name: '2048',
-        description: 'A modern 2048 game built with Rust and WebAssembly',
-        theme_color: '#776e65',
-        background_color: '#faf8ef',
+        description: 'Slide, merge matching numbers and forge the 2048 tile. Plays offline.',
+        theme_color: '#123536',
+        background_color: '#123536',
         display: 'standalone',
         orientation: 'portrait-primary',
         scope: '/',

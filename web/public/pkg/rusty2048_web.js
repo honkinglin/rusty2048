@@ -357,6 +357,14 @@ export class Rusty2048Web {
         }
     }
     /**
+     * Whether there is a move to undo
+     * @returns {boolean}
+     */
+    can_undo() {
+        const ret = wasm.rusty2048web_can_undo(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * Keep playing after reaching 2048
      */
     continue_game() {

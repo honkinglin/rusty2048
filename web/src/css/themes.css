@@ -1,0 +1,147 @@
+/*
+ * Themes. Every theme sets the same tokens, so the swatch buttons (which carry
+ * data-theme too) can preview a theme by inheriting its variables.
+ *
+ * Tile ladder: --tN background, --fN number colour, --gN glow colour, --hN heat 0..1.
+ * In Classic ("forge") the ladder runs cold iron -> rust -> molten -> white-hot.
+ */
+
+[data-theme="Classic"] {
+    --bg: #123536;
+    --bg-glow: #1f504d;
+    --ink: #e8f1ee;
+    --ink-dim: #93b3ae;
+    --tray: #0b2425;
+    --tray-edge: #2a5250;
+    --cell: #173f3f;
+    --hot: #f08a24;
+    --hot-ink: #2b1302;
+    --quiet: rgba(232, 241, 238, 0.1);
+    --quiet-ink: #e8f1ee;
+    --overlay: rgba(9, 30, 31, 0.78);
+
+    --t2: #3e5157;   --f2: #cfe0e0;   --g2: transparent; --h2: 0;
+    --t4: #56686b;   --f4: #eaf2f1;   --g4: transparent; --h4: 0;
+    --t8: #8a6446;   --f8: #fbebdc;   --g8: transparent; --h8: 0;
+    --t16: #a4552f;  --f16: #fff1e6;  --g16: transparent; --h16: 0;
+    --t32: #bf4426;  --f32: #ffffff;  --g32: #ff5a2e; --h32: 0.12;
+    --t64: #d6342a;  --f64: #ffffff;  --g64: #ff4a2e; --h64: 0.22;
+    --t128: #e35e26; --f128: #ffffff; --g128: #ff7a2e; --h128: 0.38;
+    --t256: #ee7e22; --f256: #ffffff; --g256: #ff9536; --h256: 0.5;
+    --t512: #f59e1c; --f512: #ffffff; --g512: #ffb23d; --h512: 0.64;
+    --t1024: #fac23c; --f1024: #3b1704; --g1024: #ffd25e; --h1024: 0.8;
+    --t2048: #ffebb0; --f2048: #6a2600; --g2048: #ffe08a; --h2048: 1;
+    --tsuper: #f4fbff; --fsuper: #0d3b5c; --gsuper: #9fdbff; --hsuper: 1;
+}
+
+[data-theme="Dark"] {
+    --bg: #1b1c22;
+    --bg-glow: #2a2430;
+    --ink: #ececef;
+    --ink-dim: #9a9ba6;
+    --tray: #121318;
+    --tray-edge: #33343e;
+    --cell: #22242c;
+    --hot: #ff5a3c;
+    --hot-ink: #ffffff;
+    --quiet: rgba(236, 236, 239, 0.08);
+    --quiet-ink: #ececef;
+    --overlay: rgba(18, 19, 24, 0.8);
+
+    --t2: #2e3039;   --f2: #c8cad3;   --g2: transparent; --h2: 0;
+    --t4: #3a3d48;   --f4: #e2e3ea;   --g4: transparent; --h4: 0;
+    --t8: #4b4f5e;   --f8: #ffffff;   --g8: transparent; --h8: 0;
+    --t16: #5e3a3a;  --f16: #ffe3dd;  --g16: transparent; --h16: 0;
+    --t32: #7e2f2c;  --f32: #ffffff;  --g32: #ff3b2e; --h32: 0.1;
+    --t64: #a3302a;  --f64: #ffffff;  --g64: #ff3b2e; --h64: 0.2;
+    --t128: #c9372a; --f128: #ffffff; --g128: #ff4a2e; --h128: 0.36;
+    --t256: #e04b2c; --f256: #ffffff; --g256: #ff5a32; --h256: 0.5;
+    --t512: #f06a32; --f512: #ffffff; --g512: #ff7a3a; --h512: 0.64;
+    --t1024: #ff8f3f; --f1024: #2a0d00; --g1024: #ff9b4a; --h1024: 0.8;
+    --t2048: #ffc46b; --f2048: #3a1200; --g2048: #ffb050; --h2048: 1;
+    --tsuper: #fff1da; --fsuper: #5a1e00; --gsuper: #ffd08a; --hsuper: 1;
+}
+
+[data-theme="Neon"] {
+    --bg: #160c33;
+    --bg-glow: #2c1460;
+    --ink: #f3eeff;
+    --ink-dim: #a99cd6;
+    --tray: #0e0726;
+    --tray-edge: #3a2378;
+    --cell: #1d1145;
+    --hot: #ff3db8;
+    --hot-ink: #ffffff;
+    --quiet: rgba(243, 238, 255, 0.08);
+    --quiet-ink: #f3eeff;
+    --overlay: rgba(14, 7, 38, 0.8);
+
+    --t2: #1f1450;   --f2: #6cf2ff;   --g2: #6cf2ff; --h2: 0.15;
+    --t4: #1f1450;   --f4: #52ffb8;   --g4: #52ffb8; --h4: 0.18;
+    --t8: #241450;   --f8: #b8ff4d;   --g8: #b8ff4d; --h8: 0.22;
+    --t16: #281350;  --f16: #ffe84d;  --g16: #ffe84d; --h16: 0.26;
+    --t32: #2d1250;  --f32: #ffae3d;  --g32: #ffae3d; --h32: 0.3;
+    --t64: #331150;  --f64: #ff6b4d;  --g64: #ff6b4d; --h64: 0.35;
+    --t128: #381050; --f128: #ff3db8; --g128: #ff3db8; --h128: 0.45;
+    --t256: #330f5e; --f256: #e44dff; --g256: #e44dff; --h256: 0.55;
+    --t512: #2a0f6e; --f512: #9f6bff; --g512: #9f6bff; --h512: 0.65;
+    --t1024: #1f117a; --f1024: #6b8cff; --g1024: #6b8cff; --h1024: 0.8;
+    --t2048: #ff3db8; --f2048: #ffffff; --g2048: #ff3db8; --h2048: 1;
+    --tsuper: #6cf2ff; --fsuper: #120833; --gsuper: #6cf2ff; --hsuper: 1;
+}
+
+[data-theme="Retro"] {
+    --bg: #e9d8b4;
+    --bg-glow: #f3e6c8;
+    --ink: #3b2414;
+    --ink-dim: #7a5a3e;
+    --tray: #8c5a32;
+    --tray-edge: #6e4424;
+    --cell: #a87447;
+    --hot: #d9531e;
+    --hot-ink: #fff6e8;
+    --quiet: rgba(59, 36, 20, 0.1);
+    --quiet-ink: #3b2414;
+    --overlay: rgba(233, 216, 180, 0.84);
+
+    --t2: #f4e6c8;   --f2: #5a3a22;   --g2: transparent; --h2: 0;
+    --t4: #eed7a6;   --f4: #5a3a22;   --g4: transparent; --h4: 0;
+    --t8: #e8b04b;   --f8: #3b2414;   --g8: transparent; --h8: 0;
+    --t16: #e08a2e;  --f16: #fff6e8;  --g16: transparent; --h16: 0;
+    --t32: #d2622a;  --f32: #fff6e8;  --g32: transparent; --h32: 0;
+    --t64: #b8432a;  --f64: #fff6e8;  --g64: transparent; --h64: 0;
+    --t128: #7e9a3e; --f128: #fff6e8; --g128: transparent; --h128: 0;
+    --t256: #5e8a4a; --f256: #fff6e8; --g256: transparent; --h256: 0;
+    --t512: #3e7a6a; --f512: #fff6e8; --g512: transparent; --h512: 0;
+    --t1024: #2e5e78; --f1024: #fff6e8; --g1024: transparent; --h1024: 0;
+    --t2048: #3b2414; --f2048: #f4c64b; --g2048: transparent; --h2048: 0;
+    --tsuper: #1e1208; --fsuper: #e8b04b; --gsuper: transparent; --hsuper: 0;
+}
+
+[data-theme="Pastel"] {
+    --bg: #f7eef6;
+    --bg-glow: #fff8fd;
+    --ink: #4a3a5c;
+    --ink-dim: #8e7fa3;
+    --tray: #e3d3ec;
+    --tray-edge: #d4c0e0;
+    --cell: #efe3f4;
+    --hot: #f0628f;
+    --hot-ink: #ffffff;
+    --quiet: rgba(74, 58, 92, 0.08);
+    --quiet-ink: #4a3a5c;
+    --overlay: rgba(247, 238, 246, 0.82);
+
+    --t2: #ffffff;   --f2: #7a6a8f;   --g2: transparent; --h2: 0;
+    --t4: #fff3d6;   --f4: #7a6a8f;   --g4: transparent; --h4: 0;
+    --t8: #ffd9c2;   --f8: #6b4a5c;   --g8: transparent; --h8: 0;
+    --t16: #ffc2d4;  --f16: #5c3a4a;  --g16: transparent; --h16: 0;
+    --t32: #f5b3e6;  --f32: #5a3363;  --g32: transparent; --h32: 0;
+    --t64: #d9b8ff;  --f64: #43306b;  --g64: transparent; --h64: 0;
+    --t128: #b8c8ff; --f128: #2e3a6b; --g128: #b8c8ff; --h128: 0.35;
+    --t256: #a8e6e0; --f256: #24504c; --g256: #a8e6e0; --h256: 0.45;
+    --t512: #c2f0b8; --f512: #2e5a2a; --g512: #c2f0b8; --h512: 0.55;
+    --t1024: #ffe69a; --f1024: #6b5214; --g1024: #ffe69a; --h1024: 0.7;
+    --t2048: #ff8fb5; --f2048: #ffffff; --g2048: #ff9ec0; --h2048: 1;
+    --tsuper: #9f86ff; --fsuper: #ffffff; --gsuper: #b8a6ff; --hsuper: 1;
+}

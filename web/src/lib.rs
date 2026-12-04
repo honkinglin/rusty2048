@@ -164,6 +164,11 @@ impl Rusty2048Web {
             .map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
+    /// Whether there is a move to undo
+    pub fn can_undo(&self) -> bool {
+        self.game.can_undo()
+    }
+
     /// Keep playing after reaching 2048
     pub fn continue_game(&mut self) {
         self.game.continue_game();

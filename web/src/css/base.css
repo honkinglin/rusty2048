@@ -1,25 +1,80 @@
-/* 重置和基础样式 */
-* {
-    margin: 0;
-    padding: 0;
+:root {
+    --font-display: "Big Shoulders Display", "Big Shoulders", "Arial Narrow", "Helvetica Neue", Impact, sans-serif;
+    --font-body: "Figtree", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+    /* Type scale (ratio ~1.25) */
+    --step--1: 0.8125rem;
+    --step-0: 1rem;
+    --step-1: 1.25rem;
+    --step-2: 1.5625rem;
+    --step-3: 2.4rem;
+    --step-4: clamp(2.75rem, 2rem + 3vw, 4.5rem);
+
+    --radius-tile: clamp(6px, 1.4vmin, 12px);
+    --radius-board: clamp(12px, 2.4vmin, 22px);
+    --radius-btn: 10px;
+
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --slide: 110ms;
+}
+
+*,
+*::before,
+*::after {
     box-sizing: border-box;
 }
 
 html {
-    overflow: hidden;
-    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
+}
+
+html[data-theme="Retro"],
+html[data-theme="Pastel"] {
+    color-scheme: light;
 }
 
 body {
-    font-family: 'Arial', sans-serif;
-    background: #667eea;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    transition: background-color 0.3s ease;
-    position: relative;
-    overflow-x: hidden;
     margin: 0;
-    padding: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    font-family: var(--font-body);
+    font-size: var(--step-0);
+    line-height: 1.5;
+    color: var(--ink);
+    background:
+        radial-gradient(ellipse 80% 60% at 30% 45%, var(--bg-glow), transparent 70%),
+        var(--bg);
+    background-attachment: fixed;
+    transition: background-color 300ms ease, color 300ms ease;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+}
+
+p {
+    margin: 0;
+}
+
+:focus-visible {
+    outline: 3px solid var(--hot);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --slide: 0ms;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 1ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 1ms !important;
+    }
 }

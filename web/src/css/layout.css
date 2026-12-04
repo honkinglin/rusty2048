@@ -1,74 +1,119 @@
-/* 容器样式 */
-.board-container {
-    position: relative;
+.app {
     width: 100%;
-    max-width: 640px;
-    height: auto;
-    min-height: 500px;
-    max-height: 95vh;
-    background: #1a1a1a;
-    border-radius: 36px;
-    padding: 18px;
-    margin: 10px auto;
-    transition: all 0.3s ease;
-}
-
-/* 屏幕样式 */
-.board-screen {
-    width: 100%;
-    height: 100%;
-    background: #faf8ef;
-    border-radius: 30px;
-    overflow: hidden;
-    position: relative;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding:
+        max(10px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(20px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
-    transition: background-color 0.3s ease;
 }
 
-/* 主内容区域 */
-.game-container {
-    flex: 1;
-    text-align: center;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
-    animation: slideIn 0.5s ease-out;
-    overflow: hidden;
-}
+/* ---------- Top bar ---------- */
 
-.header {
-    margin-bottom: 20px;
-    position: relative;
+.topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    width: 100%;
+    gap: 12px;
+    min-height: 52px;
 }
 
-/* 游戏板装饰 */
-.board-container::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: -1px;
-    width: 2px;
-    height: 50px;
-    background: #2a2a2a;
-    border-radius: 1px;
-    transform: translateY(-50%);
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    text-decoration: none;
 }
 
-.board-container::after {
-    content: '';
-    position: absolute;
-    bottom: 80px;
-    left: 50%;
-    width: 50px;
-    height: 2px;
-    background: #2a2a2a;
-    border-radius: 1px;
-    transform: translateX(-50%);
+/* The logo is a tiny 2048 tile, so the brand speaks the same language as the board. */
+.brand-ingot {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 17px;
+    letter-spacing: 0.01em;
+    color: var(--f2048);
+    background: linear-gradient(180deg,
+        color-mix(in oklab, var(--t2048) 70%, white),
+        var(--t2048) 55%,
+        color-mix(in oklab, var(--t2048) 82%, black));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.2),
+        0 0 calc(var(--h2048) * 18px) color-mix(in oklab, var(--g2048) 70%, transparent);
+}
+
+.brand-word {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 30px;
+    line-height: 1;
+    letter-spacing: 0.02em;
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ---------- Stage ---------- */
+
+.stage {
+    --board: clamp(272px, min(calc(100vw - 32px), calc(100svh - 330px)), 520px);
+
+    flex: 1;
+    display: grid;
+    grid-template-columns: var(--board);
+    grid-template-areas:
+        "score"
+        "board"
+        "actions"
+        "themes"
+        "howto";
+    justify-content: center;
+    align-content: start;
+    gap: 14px;
+    padding-top: 6px;
+}
+
+.scoreboard { grid-area: score; }
+.board-area { grid-area: board; }
+.actions { grid-area: actions; }
+.theme-picker { grid-area: themes; }
+.howto { grid-area: howto; }
+
+@media (min-width: 880px) {
+    .stage {
+        --board: clamp(360px, min(calc(100svh - 150px), 58vw), 620px);
+
+        grid-template-columns: var(--board) minmax(260px, 330px);
+        /* The side column sits vertically centred beside the board */
+        grid-template-rows: 1fr auto auto auto auto 1fr;
+        grid-template-areas:
+            "board ."
+            "board score"
+            "board actions"
+            "board themes"
+            "board howto"
+            "board .";
+        align-content: center;
+        column-gap: clamp(32px, 5vw, 64px);
+        row-gap: 26px;
+        padding-top: 0;
+        padding-bottom: 32px;
+    }
+
+    .board-area {
+        align-self: center;
+    }
 }

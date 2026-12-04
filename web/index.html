@@ -1,126 +1,124 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="Classic">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-    <meta name="theme-color" content="#776e65">
-    <meta name="description" content="A modern 2048 game built with Rust and WebAssembly">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#123536">
+    <meta name="description" content="Play Rusty 2048 free in your browser. Slide the board, merge matching numbers and forge the 2048 tile. Works offline on phone and desktop.">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Rusty2048">
-    <meta name="msapplication-TileColor" content="#776e65">
-    
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Rusty 2048">
+    <meta name="msapplication-TileColor" content="#123536">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Rusty 2048: merge numbers, forge 2048">
+    <meta property="og:description" content="A fast, free number-merge puzzle. Slide, merge and see how far past 2048 you can go.">
+    <meta property="og:image" content="/icons/icon-512x512.png">
+
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
-    <link rel="icon" type="image/png" sizes="16x16" href="/icons/icon-16x16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png">
-    <link rel="icon" type="image/png" sizes="48x48" href="/icons/icon-48x48.png">
-    <link rel="icon" type="image/png" sizes="64x64" href="/icons/icon-64x64.png">
-    <link rel="icon" type="image/png" sizes="128x128" href="/icons/icon-128x128.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    
-    <title>Rusty2048</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <title>Rusty 2048: play the number-merge puzzle online</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="/src/css/main.css">
 </head>
 <body>
-    <div class="board-container">
-        <div class="board-screen">
-            <div class="game-container">
-                <div class="header">
-                    <button class="menu-toggle" id="menuToggle" title="Settings">
-                        <i class="fas fa-bars"></i>
-                    </button>
-                    <div class="title">Rusty2048</div>
-                    <a href="https://github.com/honkinglin/rusty2048" target="_blank" class="github-link" title="View on GitHub">
-                        <i class="fab fa-github"></i>
-                    </a>
-                </div>
-
-                <div class="stats">
-                    <div class="stat-box">
-                        <div class="stat-label">Score</div>
-                        <div class="stat-value" id="score">0</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-label">Best</div>
-                        <div class="stat-value" id="best">0</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-label">Moves</div>
-                        <div class="stat-value" id="moves">0</div>
-                    </div>
-                </div>
-
-                <div class="canvas-container">
-                    <div class="drag-hint">拖拽来移动瓦片</div>
-                </div>
-
-                <div class="message" id="message"></div>
-
-                <div class="controls">
-                    <button class="btn" id="newGame">New Game</button>
-                    <button class="btn" id="undo" disabled>Undo</button>
-                </div>
+    <div class="app">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="Rusty 2048">
+                <span class="brand-ingot" aria-hidden="true">2048</span>
+                <span class="brand-word">Rusty</span>
+            </a>
+            <div class="topbar-actions">
+                <button class="chip-btn" id="langToggle" type="button" lang="zh">中文</button>
+                <a class="icon-btn" href="https://github.com/honkinglin/rusty2048" target="_blank" rel="noopener" data-i18n-aria="sourceCode" aria-label="Source code">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+                </a>
             </div>
-        </div>
+        </header>
+
+        <main class="stage">
+            <section class="scoreboard" aria-live="polite">
+                <div class="score-main">
+                    <span class="score-label" data-i18n="score">Score</span>
+                    <output class="score-value" id="score">0</output>
+                    <span class="score-pops" id="scorePops" aria-hidden="true"></span>
+                </div>
+                <dl class="score-sub">
+                    <div class="score-sub-item" id="bestItem">
+                        <dt data-i18n="best">Best</dt>
+                        <dd id="best">0</dd>
+                    </div>
+                    <div class="score-sub-item">
+                        <dt data-i18n="moves">Moves</dt>
+                        <dd id="moves">0</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="board-area">
+                <div class="board" id="board" tabindex="0" data-i18n-aria="boardLabel" aria-label="Game board. Use the arrow keys or swipe to move.">
+                    <div class="cells" aria-hidden="true">
+                        <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                        <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                        <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                        <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                    </div>
+                    <div class="tiles" id="tiles" aria-hidden="true"></div>
+                    <div class="overlay" id="overlay" hidden>
+                        <div class="overlay-card" role="alertdialog" aria-labelledby="overlayTitle" aria-describedby="overlayText">
+                            <p class="overlay-title" id="overlayTitle"></p>
+                            <p class="overlay-text" id="overlayText"></p>
+                            <div class="overlay-actions">
+                                <button class="btn btn-hot" id="overlayPrimary" type="button"></button>
+                                <button class="btn btn-quiet" id="overlaySecondary" type="button"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="actions">
+                <button class="btn btn-hot" id="newGame" type="button" data-i18n="newGame">New game</button>
+                <button class="btn btn-quiet" id="undo" type="button" data-i18n="undo" disabled>
+                    Undo
+                </button>
+            </section>
+
+            <section class="theme-picker">
+                <p class="theme-label" id="themeLabel" data-i18n="theme">Theme</p>
+                <div class="swatches" role="radiogroup" aria-labelledby="themeLabel">
+                    <button class="swatch" type="button" role="radio" data-theme="Classic" aria-checked="true"><span class="swatch-chip" aria-hidden="true"></span><span class="swatch-name" data-i18n="themeClassic">Classic</span></button>
+                    <button class="swatch" type="button" role="radio" data-theme="Dark" aria-checked="false"><span class="swatch-chip" aria-hidden="true"></span><span class="swatch-name" data-i18n="themeDark">Dark</span></button>
+                    <button class="swatch" type="button" role="radio" data-theme="Neon" aria-checked="false"><span class="swatch-chip" aria-hidden="true"></span><span class="swatch-name" data-i18n="themeNeon">Neon</span></button>
+                    <button class="swatch" type="button" role="radio" data-theme="Retro" aria-checked="false"><span class="swatch-chip" aria-hidden="true"></span><span class="swatch-name" data-i18n="themeRetro">Retro</span></button>
+                    <button class="swatch" type="button" role="radio" data-theme="Pastel" aria-checked="false"><span class="swatch-chip" aria-hidden="true"></span><span class="swatch-name" data-i18n="themePastel">Pastel</span></button>
+                </div>
+            </section>
+
+            <section class="howto">
+                <p data-i18n="howto">Slide the board to merge matching numbers: two 8s forge a 16. Keep merging until you forge 2048.</p>
+                <p class="hint hint-keys" data-i18n="hintKeys">Arrow keys or WASD to move</p>
+                <p class="hint hint-touch" data-i18n="hintTouch">Swipe anywhere on the board</p>
+            </section>
+        </main>
     </div>
 
-    <!-- 侧边菜单 -->
-    <div class="side-menu" id="sideMenu">
-        <div class="menu-header">
-            <h3>Settings</h3>
-            <button class="menu-close" id="menuClose">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-        
-        <div class="menu-content">
-            <div class="menu-section">
-                <h4>Theme</h4>
-                <div class="theme-buttons">
-                    <button class="theme-btn active" data-theme="Classic">Classic</button>
-                    <button class="theme-btn" data-theme="Dark">Dark</button>
-                    <button class="theme-btn" data-theme="Neon">Neon</button>
-                    <button class="theme-btn" data-theme="Retro">Retro</button>
-                    <button class="theme-btn" data-theme="Pastel">Pastel</button>
-                </div>
+    <dialog class="dialog" id="confirmDialog" aria-labelledby="confirmTitle">
+        <form method="dialog" class="dialog-body">
+            <p class="dialog-title" id="confirmTitle" data-i18n="confirmTitle">Start a new game?</p>
+            <p class="dialog-text" data-i18n="confirmText">Your current board will be cleared.</p>
+            <div class="dialog-actions">
+                <button class="btn btn-quiet" value="cancel" data-i18n="confirmCancel">Keep playing</button>
+                <button class="btn btn-hot" value="confirm" data-i18n="confirmOk">New game</button>
             </div>
-            
-            <div class="menu-section">
-                <h4>Language</h4>
-                <div class="menu-item">
-                    <button class="menu-btn" id="languageToggleMenu">Toggle Language</button>
-                </div>
-            </div>
-            
-            <div class="menu-section">
-                <h4>About</h4>
-                <div class="menu-item">
-                    <a href="https://github.com/honkinglin/rusty2048" target="_blank" class="menu-link">
-                        <i class="fab fa-github"></i>
-                        View on GitHub
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 菜单遮罩 -->
-    <div class="menu-overlay" id="menuOverlay"></div>
-
-    <!-- 新游戏确认弹窗 -->
-    <div class="confirm-dialog" id="confirmDialog">
-        <div class="confirm-content">
-            <h3 id="confirmTitle">Start New Game?</h3>
-            <p id="confirmMessage">Current game progress will be lost.</p>
-            <div class="confirm-buttons">
-                <button class="btn btn-cancel" id="cancelNewGame">Cancel</button>
-                <button class="btn btn-confirm" id="confirmNewGame">Confirm</button>
-            </div>
-        </div>
-    </div>
+        </form>
+    </dialog>
 
     <script type="module" src="/src/js/main.js"></script>
 </body>

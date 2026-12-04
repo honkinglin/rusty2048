@@ -3,31 +3,6 @@ export class AnimationManager {
         this._animIdSeq = 1; // 给动画里的 tile 分配临时唯一ID
     }
 
-    // 添加动画类 - 使用CSS动画自动清理
-    addAnimationClass(element, className) {
-        // 先移除可能存在的动画类，确保动画重新开始
-        element.classList.remove(className);
-        // 强制重排，确保动画重新触发
-        element.offsetHeight;
-        // 添加动画类
-        element.classList.add(className);
-        
-        // 使用一次性事件监听器自动清理
-        element.addEventListener('animationend', () => {
-            element.classList.remove(className);
-        }, { once: true });
-    }
-    
-    // 淡出元素 - 使用CSS过渡自动清理
-    fadeOutElement(element) {
-        element.style.opacity = '0';
-        
-        // 使用一次性事件监听器自动隐藏
-        element.addEventListener('transitionend', () => {
-            element.style.display = 'none';
-        }, { once: true });
-    }
-
     // 从 oldBoard + direction + newBoard 生成动画 tiles
     buildAnimationFromBoards(oldBoard, newBoard, direction) {
         // 1) 把一维数组转 4x4

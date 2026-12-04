@@ -1,93 +1,337 @@
-.controls {
-    margin-bottom: 15px;
+/* ---------- Scoreboard ---------- */
+
+.scoreboard {
     display: flex;
-    gap: 12px;
-    justify-content: center;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
 }
+
+.score-main {
+    position: relative;
+    display: grid;
+}
+
+.score-label,
+.score-sub dt,
+.theme-label {
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--ink-dim);
+}
+
+.score-value {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(2.6rem, 11vw, 3.4rem);
+    line-height: 0.9;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    transform-origin: left bottom;
+}
+
+.score-value.bump {
+    animation: score-bump 260ms var(--ease-out);
+}
+
+@keyframes score-bump {
+    40% { transform: scale(1.07); color: var(--hot); }
+}
+
+.score-pops {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    pointer-events: none;
+}
+
+.score-pop {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-2);
+    color: var(--hot);
+    white-space: nowrap;
+    animation: score-pop 750ms var(--ease-out) forwards;
+}
+
+@keyframes score-pop {
+    from { opacity: 1; transform: translateY(18px); }
+    to   { opacity: 0; transform: translateY(-14px); }
+}
+
+.score-sub {
+    display: flex;
+    gap: 22px;
+    margin: 0;
+    text-align: right;
+}
+
+.score-sub dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-2);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.score-sub-item.is-record dd {
+    color: var(--hot);
+}
+
+@media (min-width: 880px) {
+    .scoreboard {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 18px;
+    }
+
+    .score-value {
+        font-size: var(--step-4);
+    }
+
+    .score-sub {
+        gap: 32px;
+        text-align: left;
+    }
+
+    .score-sub dd {
+        font-size: var(--step-3);
+    }
+}
+
+/* ---------- Buttons ---------- */
 
 .btn {
-    background: linear-gradient(135deg, #8f7a66 0%, #7f6a56 100%);
-    color: white;
-    border: none;
-    padding: 12px 20px;
-    border-radius: 12px;
+    min-height: 48px;
+    padding: 12px 22px;
+    border: 0;
+    border-radius: var(--radius-btn);
+    font-weight: 700;
+    font-size: var(--step-0);
+    line-height: 1.2;
     cursor: pointer;
-    font-size: 14px;
-    font-weight: 600;
-    transition: all 0.3s ease;
-    box-shadow: 
-        0 4px 8px rgba(0, 0, 0, 0.15),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(0, 0, 0, 0.1);
+    transition: transform 120ms ease, filter 120ms ease, background-color 200ms ease, opacity 200ms ease;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.btn:hover {
-    background: linear-gradient(135deg, #7f6a56 0%, #6f5a46 100%);
-    transform: translateY(-2px);
-    box-shadow: 
-        0 6px 12px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+.btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.98);
 }
 
-.btn:active {
-    transform: translateY(0);
-    box-shadow: 
-        0 2px 4px rgba(0, 0, 0, 0.15),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+.btn-hot {
+    background: var(--hot);
+    color: var(--hot-ink);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.18),
+        0 8px 22px -10px color-mix(in oklab, var(--hot) 80%, transparent);
+}
+
+.btn-hot:hover {
+    filter: brightness(1.07);
+}
+
+.btn-quiet {
+    background: var(--quiet);
+    color: var(--quiet-ink);
+}
+
+.btn-quiet:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--quiet) 100%, var(--ink) 8%);
 }
 
 .btn:disabled {
-    background: linear-gradient(135deg, #ccc 0%, #bbb 100%);
+    opacity: 0.38;
     cursor: not-allowed;
-    transform: none;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-.theme-selector {
-    margin-bottom: 15px;
+.actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
 }
 
-.theme-label {
-    font-size: 12px;
-    color: #776e65;
-    margin-bottom: 8px;
+.chip-btn {
+    min-height: 36px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--quiet);
+    color: var(--quiet-ink);
     font-weight: 600;
-}
-
-.theme-buttons {
-    display: flex;
-    gap: 6px;
-    justify-content: center;
-    flex-wrap: wrap;
-}
-
-.theme-btn {
-    background: linear-gradient(135deg, #8f7a66 0%, #7f6a56 100%);
-    color: white;
-    border: none;
-    padding: 8px 14px;
-    border-radius: 10px;
+    font-size: var(--step--1);
     cursor: pointer;
-    font-size: 11px;
+}
+
+.chip-btn:hover {
+    background: color-mix(in oklab, var(--quiet) 100%, var(--ink) 8%);
+}
+
+.icon-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    color: var(--ink-dim);
+    transition: color 150ms ease;
+}
+
+.icon-btn:hover {
+    color: var(--ink);
+}
+
+/* ---------- Theme picker ---------- */
+
+.theme-picker {
+    display: grid;
+    gap: 8px;
+}
+
+.swatches {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+}
+
+/* Each swatch carries data-theme, so its chip shows that theme's own tile colours.
+   Text colour is inherited from the page, never from the swatch's theme. */
+.swatch {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.swatch-chip {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background:
+        linear-gradient(135deg, var(--t4) 0 30%, var(--t64) 30% 60%, var(--t2048) 60%);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.15),
+        0 0 calc(var(--h2048) * 12px) color-mix(in oklab, var(--g2048) 50%, transparent);
+    transition: transform 160ms var(--ease-out);
+}
+
+.swatch:hover .swatch-chip {
+    transform: translateY(-2px);
+}
+
+.swatch[aria-checked="true"] .swatch-chip {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+.swatch-name {
+    font-size: var(--step--1);
+    opacity: 0.68;
+    white-space: nowrap;
+}
+
+.swatch[aria-checked="true"] .swatch-name {
+    opacity: 1;
+    font-weight: 700;
+}
+
+/* ---------- How to play ---------- */
+
+.howto {
+    display: grid;
+    gap: 6px;
+    max-width: 36ch;
+    color: var(--ink-dim);
+    font-size: var(--step--1);
+    text-wrap: pretty;
+}
+
+.hint {
+    color: var(--ink);
     font-weight: 600;
-    transition: all 0.3s ease;
-    box-shadow: 
-        0 2px 4px rgba(0, 0, 0, 0.15),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
-.theme-btn:hover {
-    background: linear-gradient(135deg, #7f6a56 0%, #6f5a46 100%);
-    transform: translateY(-1px);
-    box-shadow: 
-        0 4px 8px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+.hint-touch {
+    display: none;
 }
 
-.theme-btn.active {
-    background: linear-gradient(135deg, #edc22e 0%, #f4d03f 100%);
-    box-shadow: 
-        0 4px 8px rgba(237, 194, 46, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+@media (hover: none) and (pointer: coarse) {
+    .hint-keys { display: none; }
+    .hint-touch { display: block; }
+}
+
+@media (max-width: 879px) {
+    .theme-picker,
+    .howto {
+        justify-self: center;
+        text-align: center;
+    }
+
+    .theme-label {
+        text-align: center;
+    }
+}
+
+@media (min-width: 880px) {
+    .howto {
+        font-size: var(--step-0);
+    }
+}
+
+/* ---------- Confirm dialog ---------- */
+
+.dialog {
+    width: min(90vw, 360px);
+    padding: 0;
+    border: 1px solid var(--tray-edge);
+    border-radius: 18px;
+    background: var(--tray);
+    color: var(--ink);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6);
+}
+
+.dialog[open] {
+    animation: dialog-in 220ms var(--ease-out);
+}
+
+.dialog::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+}
+
+@keyframes dialog-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+
+.dialog-body {
+    display: grid;
+    gap: 8px;
+    padding: 24px;
+}
+
+.dialog-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-2);
+    line-height: 1.1;
+}
+
+.dialog-text {
+    color: var(--ink-dim);
+}
+
+.dialog-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
 }

@@ -1,196 +1,160 @@
+import { translate } from './i18n.js';
+
+const THEMES = ['Classic', 'Dark', 'Neon', 'Retro', 'Pastel'];
+
 export class UIManager {
-    constructor(gameInstance, animationManager) {
+    constructor(gameInstance) {
         this.game = gameInstance;
-        this.animationManager = animationManager;
-        this.previousScore = 0;
-        this.previousBest = 0;
-        
-        // Language management
+        this.previousScore = null;
+        this.bestAtGameStart = 0;
         this.currentLanguage = 'en';
-        
-        // Theme management
         this.currentTheme = 'Classic';
+        this.overlayState = null;
     }
 
-    // ===== Basic UI Updates =====
+    t(key, params) {
+        return translate(this.currentLanguage, key, params);
+    }
+
+    // ===== Display =====
+
     updateDisplay() {
         this.updateGrid();
-        this.updateStats();
+        this.updateStats({ animate: false });
         this.updateMessage();
         this.updateUndoButton();
     }
 
     updateGrid() {
-        // Use Promise to get board asynchronously without blocking animation
-        this.game.get_board().then(board => {
-            if (!board) return;
-            
-            const tiles = [];
-            for (let i = 0; i < 16; i++) {
-                const v = board[i];
-                if (v > 0) {
-                    tiles.push({
-                        id: i + 1,
-                        value: v,
-                        x: i % 4,
-                        y: Math.floor(i / 4),
-                    });
-                }
-            }
-            this.game.canvasManager.drawBoardRaw(tiles);
-            this.game.previousBoard = board;
-        });
+        const board = this.game.game.get_board();
+        this.game.renderer.render(this.boardToTiles(board));
+        this.game.previousBoard = board;
     }
 
-    updateStats() {
-        // Use Promise to get score asynchronously without blocking animation
-        this.game.get_score().then(score => {
-            const scoreElement = document.getElementById('score');
-            const bestElement = document.getElementById('best');
-            const movesElement = document.getElementById('moves');
+    updateStats({ animate = true } = {}) {
+        const score = this.game.game.get_score();
+        const scoreEl = document.getElementById('score');
+        const bestEl = document.getElementById('best');
+        const movesEl = document.getElementById('moves');
 
-            if (!scoreElement || !bestElement || !movesElement) return;
+        const gained = this.previousScore === null ? 0 : score.current - this.previousScore;
+        scoreEl.textContent = score.current;
+        bestEl.textContent = score.best;
+        movesEl.textContent = this.game.game.get_moves();
 
-            // Check if score increased
-            if (score.current > this.previousScore) {
-                this.animationManager.addAnimationClass(scoreElement, 'score-animation');
-            }
+        if (animate && gained > 0) {
+            this.showScorePop(gained);
+            this.restartAnimation(scoreEl, 'bump');
+        }
 
-            // Check if best score increased
-            if (score.best > this.previousBest) {
-                this.animationManager.addAnimationClass(bestElement, 'score-animation');
-            }
+        // Highlight "Best" once this game beats the record it started with
+        const beatingRecord = score.current > 0 && score.current >= score.best && score.best > this.bestAtGameStart;
+        document.getElementById('bestItem').classList.toggle('is-record', beatingRecord);
 
-            scoreElement.textContent = score.current;
-            bestElement.textContent = score.best;
-            movesElement.textContent = this.game.get_moves();
-
-            // Save current scores
-            this.previousScore = score.current;
-            this.previousBest = score.best;
-        });
+        this.previousScore = score.current;
     }
 
+    // Called when a new game starts so "new record" is measured against the old best
+    resetSessionStats() {
+        const score = this.game.game.get_score();
+        this.bestAtGameStart = score.best;
+        this.previousScore = score.current;
+    }
+
+    showScorePop(points) {
+        const layer = document.getElementById('scorePops');
+        const pop = document.createElement('span');
+        pop.className = 'score-pop';
+        pop.textContent = `+${points}`;
+        pop.addEventListener('animationend', () => pop.remove(), { once: true });
+        layer.appendChild(pop);
+    }
+
+    restartAnimation(el, className) {
+        el.classList.remove(className);
+        void el.offsetWidth;
+        el.classList.add(className);
+        el.addEventListener('animationend', () => el.classList.remove(className), { once: true });
+    }
+
+    // Win and game-over are shown as an overlay on the board
     updateMessage() {
-        // Use Promise to get state asynchronously without blocking animation
-        this.game.get_state().then(state => {
-            const messageEl = document.getElementById('message');
+        const state = this.game.game.get_state();
+        const overlay = document.getElementById('overlay');
+        const title = document.getElementById('overlayTitle');
+        const text = document.getElementById('overlayText');
+        const primary = document.getElementById('overlayPrimary');
+        const secondary = document.getElementById('overlaySecondary');
 
-            if (!messageEl) return;
+        if (state !== 'won' && state !== 'game_over') {
+            overlay.hidden = true;
+            this.overlayState = null;
+            return;
+        }
 
-            messageEl.style.display = 'none';
-            messageEl.className = 'message';
+        const score = this.game.game.get_score();
+        overlay.classList.toggle('is-win', state === 'won');
 
-            if (state === 'won') {
-                const t = (key) => this.game.get_translation(key);
-                messageEl.textContent = `${t('congratulations')} ${t('you_won')}`;
+        if (state === 'won') {
+            title.textContent = this.t('winTitle');
+            text.textContent = this.t('winText');
+            primary.textContent = this.t('keepGoing');
+            primary.onclick = () => this.game.continueGame();
+            secondary.textContent = this.t('newGame');
+            secondary.onclick = () => this.game.handleNewGame();
+            secondary.hidden = false;
+        } else {
+            const isRecord = score.current >= score.best && score.best > this.bestAtGameStart;
+            title.textContent = this.t('overTitle');
+            text.textContent = this.t(isRecord ? 'overRecord' : 'overText', { score: score.current });
+            primary.textContent = this.t('playAgain');
+            primary.onclick = () => this.game.handleNewGame();
+            secondary.textContent = this.t('undoLast');
+            secondary.onclick = () => this.game.handleUndo();
+            secondary.hidden = !this.game.game.can_undo();
+        }
 
-                // Moves are blocked while the win is shown; this button resumes play
-                const keepGoing = document.createElement('button');
-                keepGoing.type = 'button';
-                keepGoing.className = 'message-action';
-                keepGoing.textContent = t('keep_going');
-                keepGoing.addEventListener('click', () => this.game.continueGame(), { once: true });
-                messageEl.appendChild(keepGoing);
-
-                messageEl.classList.add('won');
-                messageEl.style.display = 'block';
-                this.animationManager.addAnimationClass(messageEl, 'win-animation');
-            } else if (state === 'game_over') {
-                messageEl.textContent = `💀 ${this.game.get_translation('game_over')}`;
-                messageEl.classList.add('game-over');
-                messageEl.style.display = 'block';
-                this.animationManager.addAnimationClass(messageEl, 'game-over-animation');
-            }
-        });
+        const wasHidden = overlay.hidden;
+        overlay.hidden = false;
+        // Move focus into the overlay only when it first appears
+        if (wasHidden || this.overlayState !== state) {
+            primary.focus({ preventScroll: true });
+        }
+        this.overlayState = state;
     }
 
     updateUndoButton() {
-        const undoBtn = document.getElementById('undo');
-        if (undoBtn) {
-            undoBtn.disabled = false;
-        }
+        document.getElementById('undo').disabled = !this.game.game.can_undo();
     }
 
-    // ===== Language Management =====
+    // ===== Language =====
+
     async toggleLanguage() {
-        const languages = ['en', 'zh'];
-        const currentIndex = languages.indexOf(this.currentLanguage);
-        const nextIndex = (currentIndex + 1) % languages.length;
-        const newLanguage = languages[nextIndex];
-
-        await this.game.set_language(newLanguage);
-        this.currentLanguage = newLanguage;
-
-        this.updateLanguageDisplay();
-        this.updateTranslations();
-        this.updateMessage(); // win/game-over text is translated too
-
-        // Save settings
+        const next = this.currentLanguage === 'zh' ? 'en' : 'zh';
+        await this.game.game.set_language(next);
+        this.currentLanguage = next;
+        this.applyTranslations();
+        this.updateMessage();
         this.game.saveSettings();
     }
 
-    updateLanguageDisplay() {
-        // 更新侧边菜单中的语言切换按钮
-        const languageToggleMenu = document.getElementById('languageToggleMenu');
-        if (languageToggleMenu) {
-            languageToggleMenu.textContent = this.currentLanguage === 'zh' ? 'English' : '中文';
-        }
+    applyTranslations() {
+        document.documentElement.lang = this.currentLanguage === 'zh' ? 'zh-CN' : 'en';
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            el.textContent = this.t(el.dataset.i18n);
+        });
+        document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+            el.setAttribute('aria-label', this.t(el.dataset.i18nAria));
+        });
+
+        const toggle = document.getElementById('langToggle');
+        toggle.textContent = this.t('langToggle');
+        toggle.lang = this.currentLanguage === 'zh' ? 'en' : 'zh';
     }
 
-    updateTranslations() {
-        // Update stat labels
-        const scoreLabel = document.querySelector('.stat-box:nth-child(1) .stat-label');
-        const bestLabel = document.querySelector('.stat-box:nth-child(2) .stat-label');
-        const movesLabel = document.querySelector('.stat-box:nth-child(3) .stat-label');
-        
-        if (scoreLabel) scoreLabel.textContent = this.game.get_translation('score');
-        if (bestLabel) bestLabel.textContent = this.game.get_translation('best');
-        if (movesLabel) movesLabel.textContent = this.game.get_translation('moves');
-
-        // Update button texts
-        const newGameBtn = document.getElementById('newGame');
-        const undoBtn = document.getElementById('undo');
-        
-        if (newGameBtn) newGameBtn.textContent = this.game.get_translation('new_game');
-        if (undoBtn) undoBtn.textContent = this.game.get_translation('undo');
-        
-        // Update side menu button texts
-        const languageToggleMenu = document.getElementById('languageToggleMenu');
-        
-        if (languageToggleMenu) {
-            languageToggleMenu.textContent = this.currentLanguage === 'zh' ? 'English' : '中文';
-        }
-
-        // Update instructions
-        const instructions = document.querySelector('.instructions');
-        if (instructions) {
-            if (this.currentLanguage === 'zh') {
-                instructions.textContent = '使用方向键、鼠标拖拽或滑动来移动瓦片。合并瓦片以达到2048！';
-            } else {
-                instructions.textContent = 'Use arrow keys, mouse drag, or swipe to move tiles. Combine tiles to reach 2048!';
-            }
-        }
-
-        // Update confirm dialog texts
-        const confirmTitle = document.getElementById('confirmTitle');
-        const confirmMessage = document.getElementById('confirmMessage');
-        const cancelBtn = document.getElementById('cancelNewGame');
-        const confirmBtn = document.getElementById('confirmNewGame');
-        
-        if (confirmTitle && confirmMessage && cancelBtn && confirmBtn) {
-            if (this.currentLanguage === 'zh') {
-                confirmTitle.textContent = '确认开始新游戏？';
-                confirmMessage.textContent = '当前游戏进度将会丢失。';
-                cancelBtn.textContent = '取消';
-                confirmBtn.textContent = '确认';
-            } else {
-                confirmTitle.textContent = 'Start New Game?';
-                confirmMessage.textContent = 'Current game progress will be lost.';
-                cancelBtn.textContent = 'Cancel';
-                confirmBtn.textContent = 'Confirm';
-            }
-        }
+    updateLanguageDisplay() {
+        this.applyTranslations();
     }
 
     getCurrentLanguage() {
@@ -201,87 +165,45 @@ export class UIManager {
         this.currentLanguage = language;
     }
 
-    // ===== Theme Management =====
+    // ===== Theme =====
+
     async applyTheme(themeName) {
-        await this.game.set_theme(themeName);
-        this.currentTheme = themeName;
+        const theme = THEMES.includes(themeName) ? themeName : 'Classic';
+        await this.game.game.set_theme(theme);
+        this.currentTheme = theme;
 
-        // Update theme buttons (both main interface and side menu)
-        const allThemeBtns = document.querySelectorAll('.theme-btn');
-        const activeThemeBtns = document.querySelectorAll(`[data-theme="${themeName}"]`);
-        
-        allThemeBtns.forEach(btn => {
-            if (btn) btn.classList.remove('active');
-        });
-        activeThemeBtns.forEach(btn => {
-            if (btn) btn.classList.add('active');
+        document.documentElement.dataset.theme = theme;
+        document.querySelectorAll('.swatch').forEach(swatch => {
+            swatch.setAttribute('aria-checked', String(swatch.dataset.theme === theme));
         });
 
-        // Apply theme colors
-        const theme = this.game.get_theme();
-        document.body.style.backgroundColor = theme.background;
-        
-        const titleElement = document.querySelector('.title');
-        const instructionsElement = document.querySelector('.instructions');
-        
-        if (titleElement) titleElement.style.color = theme.title_color;
-        if (instructionsElement) instructionsElement.style.color = theme.text_color;
+        // Match the browser chrome to the page background
+        const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
 
-        // Update stat boxes
-        const statBoxes = document.querySelectorAll('.stat-box');
-        statBoxes.forEach(box => {
-            if (box) {
-                box.style.backgroundColor = theme.grid_background;
-            }
-        });
-
-        // Update tiles
-        this.updateTileColors(theme);
-        
-        // Save settings
         this.game.saveSettings();
-    }
-
-    updateTileColors(theme) {
-        // Update tile color configuration
-        this.game.canvasManager.updateTileColors(theme);
-
-        // Redraw the board
-        if (this.game.previousBoard) {
-            const tiles = this.boardToTiles(this.game.previousBoard);
-            this.game.canvasManager.drawBoardRaw(tiles);
-        }
     }
 
     getCurrentTheme() {
         return this.currentTheme;
     }
 
-    // ===== Utility Methods =====
+    // ===== Utilities =====
+
     boardToTiles(board) {
         const tiles = [];
         for (let i = 0; i < board.length; i++) {
-            const v = board[i];
-            if (v > 0) {
-                tiles.push({
-                    id: i + 1,
-                    value: v,
-                    x: i % 4,
-                    y: Math.floor(i / 4),
-                });
+            if (board[i] > 0) {
+                tiles.push({ value: board[i], x: i % 4, y: Math.floor(i / 4) });
             }
         }
         return tiles;
     }
 
-    // Check if board has changed
     hasBoardChanged(oldBoard, newBoard) {
         if (!oldBoard || !newBoard) return false;
-
         for (let i = 0; i < oldBoard.length; i++) {
-            if (oldBoard[i] !== newBoard[i]) {
-                return true;
-            }
+            if (oldBoard[i] !== newBoard[i]) return true;
         }
         return false;
     }

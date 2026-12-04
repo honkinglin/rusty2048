@@ -32,6 +32,10 @@ export class Rusty2048Web {
   get_moves(): number;
   undo(): void;
   /**
+   * Whether there is a move to undo
+   */
+  can_undo(): boolean;
+  /**
    * Keep playing after reaching 2048
    */
   continue_game(): void;
@@ -60,6 +64,7 @@ export interface InitOutput {
   readonly rusty2048web_get_state: (a: number) => [number, number];
   readonly rusty2048web_get_moves: (a: number) => number;
   readonly rusty2048web_undo: (a: number) => [number, number];
+  readonly rusty2048web_can_undo: (a: number) => number;
   readonly rusty2048web_continue_game: (a: number) => void;
   readonly rusty2048web_set_theme: (a: number, b: number, c: number) => [number, number];
   readonly rusty2048web_get_theme: (a: number) => any;
