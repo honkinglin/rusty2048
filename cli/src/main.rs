@@ -115,8 +115,8 @@ fn run_game<B: ratatui::backend::Backend>(
     terminal: &mut Terminal<B>,
     game: &mut Game,
 ) -> io::Result<()> {
-    let mut show_game_over = false;
-    let mut show_win = false;
+    // Each game is recorded in the statistics once, when it is won or lost first
+    let mut session_recorded = false;
     let mut last_score = game.score().current();
     let mut score_animation = 0;
     let mut theme_manager = ThemeManager::new();
@@ -325,8 +325,8 @@ fn run_game<B: ratatui::backend::Backend>(
             // Add game state messages
             match game.state() {
                 GameState::Won => {
-                    if !show_win {
-                        show_win = true;
+                    if !session_recorded {
+                        session_recorded = true;
 
                         // Record game statistics
                         let end_time = rusty2048_core::get_current_time();
@@ -347,10 +347,11 @@ fn run_game<B: ratatui::backend::Backend>(
                     }
                     status_text.push(Line::from(vec![Span::styled(
                         format!(
-                            "{} {} {}",
+                            "{} {} {} {}",
                             language_manager.t(&TranslationKey::Congratulations),
                             language_manager.t(&TranslationKey::YouWon),
-                            language_manager.t(&TranslationKey::PressRToRestart)
+                            language_manager.t(&TranslationKey::PressRToRestart),
+                            language_manager.t(&TranslationKey::ContinuePlaying)
                         ),
                         Style::default()
                             .fg(Color::Yellow)
@@ -358,8 +359,8 @@ fn run_game<B: ratatui::backend::Backend>(
                     )]));
                 }
                 GameState::GameOver => {
-                    if !show_game_over {
-                        show_game_over = true;
+                    if !session_recorded {
+                        session_recorded = true;
 
                         // Record game statistics
                         let end_time = rusty2048_core::get_current_time();
@@ -368,7 +369,7 @@ fn run_game<B: ratatui::backend::Backend>(
                             game.moves(),
                             game.stats().duration,
                             game.board().max_tile(),
-                            false, // Game over, not won
+                            game.stats().won,
                             game_start_time,
                             end_time,
                         );
@@ -422,10 +423,7 @@ fn run_game<B: ratatui::backend::Backend>(
                         ]));
                     }
                 }
-                GameState::Playing => {
-                    show_game_over = false;
-                    show_win = false;
-                }
+                GameState::Playing => {}
             }
 
             // Add AI mode status
@@ -501,7 +499,7 @@ fn run_game<B: ratatui::backend::Backend>(
         // Check for user input with timeout
 
         // Use non-blocking event polling for AI mode
-        if ai_mode && ai_auto_play && game.state() == GameState::Playing {
+        if ai_mode && ai_auto_play && game.state() != GameState::GameOver {
             // Check for immediate exit
             if event::poll(std::time::Duration::from_millis(100))? {
                 if let Event::Key(key) = event::read()? {
@@ -550,28 +548,27 @@ fn run_game<B: ratatui::backend::Backend>(
                         return Ok(());
                     }
                     KeyCode::Up | KeyCode::Char('w') | KeyCode::Char('k')
-                        if game.state() == GameState::Playing =>
+                        if game.state() != GameState::GameOver =>
                     {
                         let _ = game.make_move(Direction::Up);
                     }
                     KeyCode::Down | KeyCode::Char('s') | KeyCode::Char('j')
-                        if game.state() == GameState::Playing =>
+                        if game.state() != GameState::GameOver =>
                     {
                         let _ = game.make_move(Direction::Down);
                     }
-                    KeyCode::Left | KeyCode::Char('a') if game.state() == GameState::Playing => {
+                    KeyCode::Left | KeyCode::Char('a') if game.state() != GameState::GameOver => {
                         let _ = game.make_move(Direction::Left);
                     }
-                    KeyCode::Right | KeyCode::Char('d') if game.state() == GameState::Playing => {
+                    KeyCode::Right | KeyCode::Char('d') if game.state() != GameState::GameOver => {
                         let _ = game.make_move(Direction::Right);
                     }
                     KeyCode::Char('r') => {
                         let _ = game.new_game();
-                        show_game_over = false;
-                        show_win = false;
+                        session_recorded = false;
                         game_start_time = rusty2048_core::get_current_time();
                     }
-                    KeyCode::Char('u') if game.state() == GameState::Playing => {
+                    KeyCode::Char('u') if game.state() != GameState::GameOver => {
                         let _ = game.undo();
                     }
                     KeyCode::Char('t') => {

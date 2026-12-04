@@ -1,10 +1,11 @@
 {
   "name": "rusty2048-web",
+  "type": "module",
   "collaborators": [
-    "Your Name <your.email@example.com>"
+    "Kyrie Lin <a154571896@gmail.com>"
   ],
   "description": "Web interface for Rusty2048",
-  "version": "0.1.0",
+  "version": "0.1.6",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -15,7 +16,7 @@
     "rusty2048_web.js",
     "rusty2048_web.d.ts"
   ],
-  "module": "rusty2048_web.js",
+  "main": "rusty2048_web.js",
   "types": "rusty2048_web.d.ts",
   "sideEffects": [
     "./snippets/*"

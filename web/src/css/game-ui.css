@@ -166,6 +166,21 @@
     color: #f9f6f2;
 }
 
+.message-action {
+    margin-left: 10px;
+    padding: 4px 12px;
+    border: none;
+    border-radius: 6px;
+    background: #f9f6f2;
+    color: #776e65;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.message-action:hover {
+    background: #ffffff;
+}
+
 .message.game-over {
     background: #f65e3b;
     color: #f9f6f2;

@@ -269,23 +269,15 @@ export class EventManager {
 
             const endX = e.changedTouches[0].clientX;
             const endY = e.changedTouches[0].clientY;
-            const touchDuration = Date.now() - this.touchStartTime;
 
             const diffX = this.touchStartX - endX;
             const diffY = this.touchStartY - endY;
 
-            // 优化滑动判定参数
-            const minSwipeDistance = 20; // 降低最小滑动距离
-            const maxTouchDuration = 300; // 最大触摸时间（毫秒）
+            // 滑动判定：只看距离，不限制时长，慢速滑动同样有效
+            const minSwipeDistance = 20;
             
             // 检查是否满足滑动条件
             if (Math.abs(diffX) < minSwipeDistance && Math.abs(diffY) < minSwipeDistance) {
-                this.resetTouchState();
-                return;
-            }
-
-            // 检查触摸时间是否过长
-            if (touchDuration > maxTouchDuration) {
                 this.resetTouchState();
                 return;
             }

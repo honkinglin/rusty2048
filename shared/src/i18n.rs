@@ -56,6 +56,7 @@ pub enum TranslationKey {
     YouWon,
     PressRToRestart,
     ContinuePlaying,
+    KeepGoing,
 
     // Controls
     Controls,
@@ -181,6 +182,7 @@ impl TranslationData {
             "continue_playing".to_string(),
             "or continue playing".to_string(),
         );
+        translations.insert("keep_going".to_string(), "Keep going".to_string());
 
         // Controls
         translations.insert("controls".to_string(), "Controls".to_string());
@@ -318,6 +320,7 @@ impl TranslationData {
         translations.insert("you_won".to_string(), "你赢了！".to_string());
         translations.insert("press_r_to_restart".to_string(), "按R重新开始".to_string());
         translations.insert("continue_playing".to_string(), "或继续游戏".to_string());
+        translations.insert("keep_going".to_string(), "继续挑战".to_string());
 
         // Controls
         translations.insert("controls".to_string(), "控制".to_string());
@@ -537,6 +540,7 @@ impl TranslationKey {
             TranslationKey::YouWon => "you_won",
             TranslationKey::PressRToRestart => "press_r_to_restart",
             TranslationKey::ContinuePlaying => "continue_playing",
+            TranslationKey::KeepGoing => "keep_going",
             TranslationKey::Controls => "controls",
             TranslationKey::MoveTiles => "move_tiles",
             TranslationKey::Restart => "restart",
@@ -627,6 +631,7 @@ impl TranslationKey {
             "you_won" => TranslationKey::YouWon,
             "press_r_to_restart" => TranslationKey::PressRToRestart,
             "continue_playing" => TranslationKey::ContinuePlaying,
+            "keep_going" => TranslationKey::KeepGoing,
             "controls" => TranslationKey::Controls,
             "move_tiles" => TranslationKey::MoveTiles,
             "restart" => TranslationKey::Restart,

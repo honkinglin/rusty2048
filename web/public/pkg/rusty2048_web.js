@@ -357,6 +357,12 @@ export class Rusty2048Web {
         }
     }
     /**
+     * Keep playing after reaching 2048
+     */
+    continue_game() {
+        wasm.rusty2048web_continue_game(this.__wbg_ptr);
+    }
+    /**
      * @param {string} theme_name
      */
     set_theme(theme_name) {
@@ -535,6 +541,10 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbg_node_905d3e251edff8a2 = function(arg0) {
         const ret = arg0.node;
+        return ret;
+    };
+    imports.wbg.__wbg_now_807e54c39636c349 = function() {
+        const ret = Date.now();
         return ret;
     };
     imports.wbg.__wbg_process_dc0fbacc7c1c06f7 = function(arg0) {

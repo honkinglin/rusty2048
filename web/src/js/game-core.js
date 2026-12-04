@@ -96,6 +96,13 @@ export class GameCore {
         this.storage.clearGameState();
     }
 
+    // Keep playing after reaching 2048
+    continueGame() {
+        this.game.continue_game();
+        this.uiManager.updateMessage();
+        this.saveGameState();
+    }
+
     // Start auto-save functionality using requestIdleCallback
     startAutoSave() {
         if (!window.requestIdleCallback) return;

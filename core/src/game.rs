@@ -112,37 +112,67 @@ impl Game {
             best_score: self.score.best(),
             moves: self.moves,
             duration: current_time - self.start_time,
-            won: self.state == GameState::Won,
+            // Reaching the target counts as a win even if the player kept going afterwards.
+            won: self.has_reached_target(),
             game_over: self.state == GameState::GameOver,
         }
     }
 
-    /// Make a move in the specified direction
+    /// Whether the board already holds a tile at or above the target value.
+    pub fn has_reached_target(&self) -> bool {
+        self.board.max_tile() >= self.config.target_score
+    }
+
+    /// Make a move in the specified direction.
+    ///
+    /// Moving while in the `Won` state continues the game ("keep going"):
+    /// the state returns to `Playing` and the win is not announced again.
     pub fn make_move(&mut self, direction: Direction) -> GameResult<bool> {
-        if self.state != GameState::Playing {
+        if self.state == GameState::GameOver {
             return Err(GameError::GameOver);
         }
 
-        // Save previous state for undo
-        if self.config.allow_undo {
-            self.previous_board = Some(self.board.clone_board());
-            self.previous_score = Some(self.score.clone());
-        }
+        let reached_target_before = self.has_reached_target();
 
-        // Perform the move
+        // Snapshot for undo, committed only if the move changes the board, so a
+        // move into a wall does not overwrite the real previous position.
+        let snapshot = self
+            .config
+            .allow_undo
+            .then(|| (self.board.clone_board(), self.score.clone()));
+
         let moved = self.perform_move(direction)?;
 
         if moved {
+            if let Some((board, score)) = snapshot {
+                self.previous_board = Some(board);
+                self.previous_score = Some(score);
+            }
+
             self.moves += 1;
+            self.state = GameState::Playing;
 
             // Add a new random tile
             self.add_random_tile()?;
 
             // Check game state
-            self.update_game_state()?;
+            self.update_game_state(reached_target_before)?;
         }
 
         Ok(moved)
+    }
+
+    /// Continue playing after reaching the target tile.
+    pub fn continue_game(&mut self) {
+        if self.state == GameState::Won {
+            self.state = GameState::Playing;
+        }
+    }
+
+    /// Apply a move without spawning a tile, counting it or touching undo
+    /// history. Used by the AI to search positions.
+    pub(crate) fn simulate_move(&mut self, direction: Direction) -> GameResult<bool> {
+        self.perform_move(direction)
     }
 
     /// Undo the last move
@@ -499,9 +529,9 @@ impl Game {
     }
 
     /// Update game state based on current board
-    fn update_game_state(&mut self) -> GameResult<()> {
-        // Check if won
-        if self.board.max_tile() >= self.config.target_score && self.state == GameState::Playing {
+    fn update_game_state(&mut self, reached_target_before: bool) -> GameResult<()> {
+        // Announce the win only on the move that first reaches the target
+        if !reached_target_before && self.has_reached_target() {
             self.state = GameState::Won;
         }
 
@@ -561,5 +591,109 @@ mod tests {
         game.undo().unwrap();
 
         assert_eq!(game.score().current(), initial_score);
+    }
+
+    fn game_with_board(board: Vec<u32>) -> Game {
+        let mut game = Game::new(GameConfig {
+            seed: Some(42),
+            ..Default::default()
+        })
+        .unwrap();
+        game.load_from_state(board, Score::new(), 0, GameState::Playing)
+            .unwrap();
+        game
+    }
+
+    #[test]
+    fn test_noop_move_keeps_undo_history() {
+        #[rustfmt::skip]
+        let mut game = game_with_board(vec![
+            2, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+        ]);
+
+        assert!(game.make_move(Direction::Right).unwrap());
+        let after_first_move = game.board().to_vec();
+
+        // Find a direction that is blocked in this position (2 is now against the right wall)
+        let blocked_dir = [
+            Direction::Right,
+            Direction::Up,
+            Direction::Down,
+            Direction::Left,
+        ]
+        .into_iter()
+        .find(|&dir| !game.clone().make_move(dir).unwrap())
+        .expect("expected at least one blocked move");
+
+        assert!(!game.make_move(blocked_dir).unwrap());
+        assert_eq!(game.board().to_vec(), after_first_move);
+
+        // Undo must still return to the position before the real move
+        game.undo().unwrap();
+        assert_eq!(game.board().get_tile(0, 0).unwrap().value, 2);
+        assert_eq!(game.moves(), 0);
+    }
+
+    #[test]
+    fn test_continue_after_win() {
+        #[rustfmt::skip]
+        let mut game = game_with_board(vec![
+            1024, 1024, 0, 0,
+            0,    0,    0, 0,
+            0,    0,    0, 0,
+            0,    0,    0, 0,
+        ]);
+
+        assert!(game.make_move(Direction::Left).unwrap());
+        assert_eq!(game.state(), GameState::Won);
+        assert!(game.stats().won);
+
+        // Moving again keeps the game going instead of erroring
+        let moved = [
+            Direction::Right,
+            Direction::Down,
+            Direction::Left,
+            Direction::Up,
+        ]
+        .into_iter()
+        .any(|dir| game.make_move(dir).unwrap());
+        assert!(moved);
+        assert_eq!(game.state(), GameState::Playing);
+        assert!(game.stats().won);
+
+        // The win is not announced again on later moves
+        for _ in 0..10 {
+            for dir in [
+                Direction::Right,
+                Direction::Down,
+                Direction::Left,
+                Direction::Up,
+            ] {
+                if game.state() == GameState::GameOver {
+                    break;
+                }
+                game.make_move(dir).unwrap();
+                assert_ne!(game.state(), GameState::Won);
+            }
+        }
+    }
+
+    #[test]
+    fn test_continue_game_resets_won_state() {
+        #[rustfmt::skip]
+        let mut game = game_with_board(vec![
+            1024, 1024, 0, 0,
+            0,    0,    0, 0,
+            0,    0,    0, 0,
+            0,    0,    0, 0,
+        ]);
+        game.make_move(Direction::Left).unwrap();
+        assert_eq!(game.state(), GameState::Won);
+
+        game.continue_game();
+        assert_eq!(game.state(), GameState::Playing);
     }
 }

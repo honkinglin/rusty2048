@@ -482,7 +482,7 @@
             messageEl.className = 'message';
 
             if (gameState.game_state === 'won') {
-                messageEl.textContent = '🎉 Congratulations! You won!';
+                messageEl.textContent = '🎉 Congratulations! You won! Keep moving to continue.';
                 messageEl.classList.add('won');
                 messageEl.style.display = 'block';
             } else if (gameState.game_state === 'game_over') {
@@ -601,7 +601,8 @@
         function setupEventListeners() {
             // Keyboard controls
             document.addEventListener('keydown', async (e) => {
-                if (!gameState || gameState.game_state !== 'playing') return;
+                // Moves stay enabled after a win so the player can keep going
+                if (!gameState || gameState.game_state === 'game_over') return;
 
                 let direction = null;
                 switch (e.key) {

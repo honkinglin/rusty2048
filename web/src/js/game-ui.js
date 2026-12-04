@@ -82,12 +82,22 @@ export class UIManager {
             messageEl.className = 'message';
 
             if (state === 'won') {
-                messageEl.textContent = '🎉 Congratulations! You won!';
+                const t = (key) => this.game.get_translation(key);
+                messageEl.textContent = `${t('congratulations')} ${t('you_won')}`;
+
+                // Moves are blocked while the win is shown; this button resumes play
+                const keepGoing = document.createElement('button');
+                keepGoing.type = 'button';
+                keepGoing.className = 'message-action';
+                keepGoing.textContent = t('keep_going');
+                keepGoing.addEventListener('click', () => this.game.continueGame(), { once: true });
+                messageEl.appendChild(keepGoing);
+
                 messageEl.classList.add('won');
                 messageEl.style.display = 'block';
                 this.animationManager.addAnimationClass(messageEl, 'win-animation');
             } else if (state === 'game_over') {
-                messageEl.textContent = '💀 Game Over!';
+                messageEl.textContent = `💀 ${this.game.get_translation('game_over')}`;
                 messageEl.classList.add('game-over');
                 messageEl.style.display = 'block';
                 this.animationManager.addAnimationClass(messageEl, 'game-over-animation');
@@ -114,7 +124,8 @@ export class UIManager {
 
         this.updateLanguageDisplay();
         this.updateTranslations();
-        
+        this.updateMessage(); // win/game-over text is translated too
+
         // Save settings
         this.game.saveSettings();
     }

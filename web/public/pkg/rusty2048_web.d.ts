@@ -31,6 +31,10 @@ export class Rusty2048Web {
   get_state(): string;
   get_moves(): number;
   undo(): void;
+  /**
+   * Keep playing after reaching 2048
+   */
+  continue_game(): void;
   set_theme(theme_name: string): void;
   /**
    * Get current theme information
@@ -56,6 +60,7 @@ export interface InitOutput {
   readonly rusty2048web_get_state: (a: number) => [number, number];
   readonly rusty2048web_get_moves: (a: number) => number;
   readonly rusty2048web_undo: (a: number) => [number, number];
+  readonly rusty2048web_continue_game: (a: number) => void;
   readonly rusty2048web_set_theme: (a: number, b: number, c: number) => [number, number];
   readonly rusty2048web_get_theme: (a: number) => any;
   readonly init_panic_hook: () => void;

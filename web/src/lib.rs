@@ -164,6 +164,11 @@ impl Rusty2048Web {
             .map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
+    /// Keep playing after reaching 2048
+    pub fn continue_game(&mut self) {
+        self.game.continue_game();
+    }
+
     pub fn set_theme(&mut self, theme_name: &str) -> Result<(), JsValue> {
         // Update current theme
         self.current_theme = theme_name.to_string();

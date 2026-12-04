@@ -64,8 +64,9 @@ impl AIPlayer {
 
     /// Simple greedy algorithm - choose the move that gives the highest immediate score
     fn greedy_move(&self, game: &Game) -> GameResult<Direction> {
-        let mut best_score = 0;
-        let mut best_direction = Direction::Up;
+        // Only legal moves are considered, so a board with no scoring move still
+        // gets a move that changes it.
+        let mut best: Option<(u32, Direction)> = None;
 
         for &direction in &[
             Direction::Up,
@@ -74,18 +75,15 @@ impl AIPlayer {
             Direction::Right,
         ] {
             let mut game_copy = game.clone();
-            if let Ok(moved) = game_copy.make_move(direction) {
-                if moved {
-                    let score = game_copy.score().current();
-                    if score > best_score {
-                        best_score = score;
-                        best_direction = direction;
-                    }
+            if let Ok(true) = game_copy.simulate_move(direction) {
+                let score = game_copy.score().current();
+                if best.is_none_or(|(best_score, _)| score > best_score) {
+                    best = Some((score, direction));
                 }
             }
         }
 
-        Ok(best_direction)
+        Ok(best.map_or(Direction::Up, |(_, direction)| direction))
     }
 
     /// Expectimax algorithm - considers both player moves and random tile placements
@@ -99,14 +97,13 @@ impl AIPlayer {
             Direction::Left,
             Direction::Right,
         ] {
+            // Apply only the slide/merge: the random spawn is modelled by the chance node.
             let mut game_copy = game.clone();
-            if let Ok(moved) = game_copy.make_move(direction) {
-                if moved {
-                    let score = self.expectimax_search(&game_copy, self.max_depth - 1, false);
-                    if score > best_score {
-                        best_score = score;
-                        best_direction = direction;
-                    }
+            if let Ok(true) = game_copy.simulate_move(direction) {
+                let score = self.expectimax_search(&game_copy, self.max_depth - 1, false);
+                if score > best_score {
+                    best_score = score;
+                    best_direction = direction;
                 }
             }
         }
@@ -114,9 +111,16 @@ impl AIPlayer {
         Ok(best_direction)
     }
 
-    /// Expectimax search implementation
+    /// Expectimax search implementation.
+    ///
+    /// Player nodes take the best of the four slides; chance nodes average over
+    /// every empty cell receiving a 2 (90%) or a 4 (10%), matching the game's spawn rule.
     fn expectimax_search(&self, game: &Game, depth: usize, is_maximizing: bool) -> f64 {
-        if depth == 0 || game.state() != crate::GameState::Playing {
+        /// Penalty for positions where the game is lost, so the search avoids them.
+        const GAME_OVER_PENALTY: f64 = 1e6;
+        const SPAWN_OUTCOMES: [(u32, f64); 2] = [(2, 0.9), (4, 0.1)];
+
+        if depth == 0 {
             return self.evaluate_board(game.board());
         }
 
@@ -130,39 +134,43 @@ impl AIPlayer {
                 Direction::Right,
             ] {
                 let mut game_copy = game.clone();
-                if let Ok(moved) = game_copy.make_move(direction) {
-                    if moved {
-                        let score = self.expectimax_search(&game_copy, depth - 1, false);
-                        max_score = max_score.max(score);
-                    }
+                if let Ok(true) = game_copy.simulate_move(direction) {
+                    let score = self.expectimax_search(&game_copy, depth - 1, false);
+                    max_score = max_score.max(score);
                 }
             }
-            max_score
+
+            if max_score == f64::NEG_INFINITY {
+                // No legal move: game over
+                self.evaluate_board(game.board()) - GAME_OVER_PENALTY
+            } else {
+                max_score
+            }
         } else {
-            // Random tile placement - expect average score
+            // Random tile placement - expected value over all possible spawns
             let empty_positions = game.board().empty_positions();
             if empty_positions.is_empty() {
                 return self.evaluate_board(game.board());
             }
 
-            let mut total_score = 0.0;
-            let mut count = 0;
+            let cell_probability = 1.0 / empty_positions.len() as f64;
+            let mut expected = 0.0;
 
-            // Sample a few random tile placements
-            for _ in 0..self.simulation_count.min(empty_positions.len()) {
-                let mut game_copy = game.clone();
-                if let Ok(()) = self.add_random_tile_simulation(&mut game_copy) {
-                    let score = self.expectimax_search(&game_copy, depth - 1, true);
-                    total_score += score;
-                    count += 1;
+            for &(row, col) in &empty_positions {
+                for &(value, probability) in &SPAWN_OUTCOMES {
+                    let mut game_copy = game.clone();
+                    if game_copy
+                        .board_mut()
+                        .set_tile(row, col, Tile::new(value))
+                        .is_ok()
+                    {
+                        let score = self.expectimax_search(&game_copy, depth - 1, true);
+                        expected += cell_probability * probability * score;
+                    }
                 }
             }
 
-            if count > 0 {
-                total_score / count as f64
-            } else {
-                self.evaluate_board(game.board())
-            }
+            expected
         }
     }
 
@@ -238,135 +246,75 @@ impl AIPlayer {
         self.evaluate_board(game.board())
     }
 
-    /// Add a random tile for simulation purposes
-    fn add_random_tile_simulation(&self, game: &mut Game) -> GameResult<()> {
-        let empty_positions = game.board().empty_positions();
-        if empty_positions.is_empty() {
-            return Ok(());
-        }
-
-        // Use a simple random selection for simulation
-        let random_index = (empty_positions.len() as f64 * 0.5) as usize; // Simplified
-        let (row, col) = empty_positions[random_index];
-        let value = if rand::random::<u64>() % 10 < 9 { 2 } else { 4 };
-
-        game.board_mut().set_tile(row, col, Tile::new(value))?;
-        Ok(())
-    }
-
-    /// Evaluate the current board state
+    /// Evaluate a board for the search.
+    ///
+    /// Scores every row and column independently and sums the results, rewarding
+    /// empty cells and available merges and penalising lines that are not
+    /// monotonic (big tiles should line up towards one edge).
     fn evaluate_board(&self, board: &Board) -> f64 {
-        let mut score = 0.0;
-        let size = board.size();
+        const BASE: f64 = 200_000.0;
+        const EMPTY_WEIGHT: f64 = 270.0;
+        const MERGE_WEIGHT: f64 = 700.0;
+        const MONOTONICITY_WEIGHT: f64 = 47.0;
+        const MONOTONICITY_POWER: f64 = 4.0;
+        const SUM_WEIGHT: f64 = 11.0;
+        const SUM_POWER: f64 = 3.5;
 
-        // Weight matrix for position importance (corner and edge tiles are more valuable)
-        let weights = [
-            vec![4.0, 2.0, 2.0, 4.0],
-            vec![2.0, 1.0, 1.0, 2.0],
-            vec![2.0, 1.0, 1.0, 2.0],
-            vec![4.0, 2.0, 2.0, 4.0],
-        ];
+        let grid = board.to_vec();
+        let size = grid.len();
+        let rank = |v: u32| {
+            if v == 0 {
+                0.0
+            } else {
+                v.trailing_zeros() as f64
+            }
+        };
 
-        // Evaluate each tile
-        for row in 0..size {
-            for col in 0..size {
-                if let Ok(tile) = board.get_tile(row, col) {
-                    if !tile.is_empty() {
-                        let weight = if row < weights.len() && col < weights[row].len() {
-                            weights[row][col]
-                        } else {
-                            1.0
-                        };
-                        score += (tile.value as f64) * weight;
+        let lines = (0..size)
+            .map(|r| grid[r].iter().map(|&v| rank(v)).collect::<Vec<f64>>())
+            .chain((0..size).map(|c| (0..size).map(|r| rank(grid[r][c])).collect()));
+
+        lines
+            .map(|line| {
+                let mut sum = 0.0;
+                let mut empty = 0.0;
+                let mut merges = 0.0;
+                let mut prev = 0.0;
+                let mut run = 0.0;
+
+                for &r in &line {
+                    sum += r.powf(SUM_POWER);
+                    if r == 0.0 {
+                        empty += 1.0;
+                    } else {
+                        if prev == r {
+                            run += 1.0;
+                        } else if run > 0.0 {
+                            merges += 1.0 + run;
+                            run = 0.0;
+                        }
+                        prev = r;
                     }
                 }
-            }
-        }
-
-        // Bonus for keeping high values in corners
-        score += self.corner_bonus(board);
-
-        // Penalty for having many small tiles scattered
-        score -= self.scattered_penalty(board);
-
-        // Bonus for smoothness (adjacent tiles with similar values)
-        score += self.smoothness_bonus(board);
-
-        score
-    }
-
-    /// Bonus for keeping high values in corners
-    fn corner_bonus(&self, board: &Board) -> f64 {
-        let size = board.size();
-        let mut bonus = 0.0;
-
-        let corners = [(0, 0), (0, size - 1), (size - 1, 0), (size - 1, size - 1)];
-
-        for (row, col) in corners {
-            if let Ok(tile) = board.get_tile(row, col) {
-                if !tile.is_empty() {
-                    bonus += tile.value as f64 * 2.0;
+                if run > 0.0 {
+                    merges += 1.0 + run;
                 }
-            }
-        }
 
-        bonus
-    }
-
-    /// Penalty for having many small tiles scattered
-    fn scattered_penalty(&self, board: &Board) -> f64 {
-        let size = board.size();
-        let mut penalty = 0.0;
-        let mut small_tiles = 0;
-
-        for row in 0..size {
-            for col in 0..size {
-                if let Ok(tile) = board.get_tile(row, col) {
-                    if !tile.is_empty() && tile.value <= 8 {
-                        small_tiles += 1;
+                let (mut mono_left, mut mono_right) = (0.0, 0.0);
+                for pair in line.windows(2) {
+                    let (a, b) = (pair[0], pair[1]);
+                    if a > b {
+                        mono_left += a.powf(MONOTONICITY_POWER) - b.powf(MONOTONICITY_POWER);
+                    } else {
+                        mono_right += b.powf(MONOTONICITY_POWER) - a.powf(MONOTONICITY_POWER);
                     }
                 }
-            }
-        }
 
-        penalty += small_tiles as f64 * 0.5;
-        penalty
-    }
-
-    /// Bonus for smoothness (adjacent tiles with similar values)
-    fn smoothness_bonus(&self, board: &Board) -> f64 {
-        let size = board.size();
-        let mut bonus = 0.0;
-
-        // Check horizontal smoothness
-        for row in 0..size {
-            for col in 0..size - 1 {
-                if let (Ok(tile1), Ok(tile2)) =
-                    (board.get_tile(row, col), board.get_tile(row, col + 1))
-                {
-                    if !tile1.is_empty() && !tile2.is_empty() {
-                        let diff = (tile1.value as f64 - tile2.value as f64).abs();
-                        bonus -= diff * 0.1;
-                    }
-                }
-            }
-        }
-
-        // Check vertical smoothness
-        for row in 0..size - 1 {
-            for col in 0..size {
-                if let (Ok(tile1), Ok(tile2)) =
-                    (board.get_tile(row, col), board.get_tile(row + 1, col))
-                {
-                    if !tile1.is_empty() && !tile2.is_empty() {
-                        let diff = (tile1.value as f64 - tile2.value as f64).abs();
-                        bonus -= diff * 0.1;
-                    }
-                }
-            }
-        }
-
-        bonus
+                BASE + EMPTY_WEIGHT * empty + MERGE_WEIGHT * merges
+                    - MONOTONICITY_WEIGHT * f64::min(mono_left, mono_right)
+                    - SUM_WEIGHT * sum
+            })
+            .sum()
     }
 }
 
@@ -483,8 +431,11 @@ impl AIGameController {
 
     /// Make an AI move
     pub fn make_ai_move(&mut self) -> GameResult<bool> {
-        if self.game.state() != crate::GameState::Playing {
-            return Ok(false);
+        match self.game.state() {
+            crate::GameState::GameOver => return Ok(false),
+            // The AI keeps going after reaching the target tile
+            crate::GameState::Won => self.game.continue_game(),
+            crate::GameState::Playing => {}
         }
 
         let best_move = self.ai_player.get_best_move(&self.game)?;
@@ -502,19 +453,69 @@ impl AIGameController {
     }
 }
 
-// Add rand dependency for simulation
-mod rand {
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
-    use std::time::SystemTime;
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{GameState, Score};
 
-    pub fn random<T>() -> T
-    where
-        T: Copy + From<u64>,
-    {
-        let mut hasher = DefaultHasher::new();
-        SystemTime::now().hash(&mut hasher);
-        let hash = hasher.finish();
-        T::from(hash)
+    fn game_with_board(board: Vec<u32>, state: GameState) -> Game {
+        let mut game = Game::new(GameConfig {
+            seed: Some(7),
+            ..Default::default()
+        })
+        .unwrap();
+        game.load_from_state(board, Score::new(), 0, state).unwrap();
+        game
+    }
+
+    #[test]
+    fn expectimax_picks_the_only_legal_move() {
+        // Only moving down changes this board
+        #[rustfmt::skip]
+        let game = game_with_board(vec![
+            2,  4,  2,  4,
+            4,  2,  4,  2,
+            2,  4,  2,  4,
+            0,  0,  0,  0,
+        ], GameState::Playing);
+
+        let ai = AIPlayer::new(AIAlgorithm::Expectimax);
+        assert_eq!(ai.get_best_move(&game).unwrap(), Direction::Down);
+    }
+
+    #[test]
+    fn expectimax_takes_the_merge_that_saves_the_game() {
+        // Full board: only a horizontal merge of the 2s in the bottom row is possible
+        #[rustfmt::skip]
+        let game = game_with_board(vec![
+            2,  4,  8, 16,
+            16, 8,  4,  2,
+            2,  4,  8, 16,
+            32, 64, 2,  2,
+        ], GameState::Playing);
+
+        let ai = AIPlayer::new(AIAlgorithm::Expectimax);
+        let dir = ai.get_best_move(&game).unwrap();
+        assert!(matches!(dir, Direction::Left | Direction::Right));
+    }
+
+    #[test]
+    fn controller_keeps_playing_after_win() {
+        let mut controller =
+            AIGameController::new(GameConfig::default(), AIAlgorithm::Greedy).unwrap();
+        #[rustfmt::skip]
+        let board = vec![
+            2048, 0, 0, 0,
+            2,    0, 0, 0,
+            0,    0, 0, 0,
+            0,    0, 0, 0,
+        ];
+        controller
+            .game_mut()
+            .load_from_state(board, Score::new(), 10, GameState::Won)
+            .unwrap();
+
+        assert!(controller.make_ai_move().unwrap());
+        assert_eq!(controller.game().state(), GameState::Playing);
     }
 }
