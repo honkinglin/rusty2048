@@ -93,10 +93,9 @@ export class AnimationManager {
             }
         }
 
-        const putTarget = (toX, toY, from) => {
-            const key = `${toX},${toY}`;
-            if (!byTarget.has(key)) byTarget.set(key, { to: { x: toX, y: toY }, froms: [] });
-            byTarget.get(key).froms.push(from);
+        // froms holds one source for a plain slide, two for a merge
+        const putTarget = (toX, toY, froms) => {
+            byTarget.set(`${toX},${toY}`, { to: { x: toX, y: toY }, froms });
         };
 
         for (let li = 0; li < lines.length; li++) {
@@ -125,10 +124,10 @@ export class AnimationManager {
 
             // 把 result 映射回目标坐标
             for (let k = 0; k < result.length; k++) {
-                if (direction === 'left') { const y = li; const x = k; putTarget(x, y, ...result[k].froms); }
-                else if (direction === 'right') { const y = li; const x = 3 - k; putTarget(x, y, ...result[k].froms); }
-                else if (direction === 'up') { const x = li; const y = k; putTarget(x, y, ...result[k].froms); }
-                else if (direction === 'down') { const x = li; const y = 3 - k; putTarget(x, y, ...result[k].froms); }
+                if (direction === 'left') { const y = li; const x = k; putTarget(x, y, result[k].froms); }
+                else if (direction === 'right') { const y = li; const x = 3 - k; putTarget(x, y, result[k].froms); }
+                else if (direction === 'up') { const x = li; const y = k; putTarget(x, y, result[k].froms); }
+                else if (direction === 'down') { const x = li; const y = 3 - k; putTarget(x, y, result[k].froms); }
             }
         }
 

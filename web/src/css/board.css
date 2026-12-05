@@ -71,7 +71,7 @@
         calc(var(--x) * (100% + var(--gap))),
         calc(var(--y) * (100% + var(--gap)))
     );
-    transition: transform var(--slide) var(--ease-out);
+    transition: transform var(--slide) var(--ease-slide);
     container-type: size;
     z-index: 1;
 }
@@ -136,7 +136,7 @@
 /* ---------- Move feedback ---------- */
 
 .tile.is-new .tile-face {
-    animation: tile-appear 180ms var(--ease-out) var(--slide) both;
+    animation: tile-appear 200ms ease var(--slide) both;
 }
 
 .tile.is-merged {
@@ -144,25 +144,26 @@
 }
 
 .tile.is-merged .tile-face {
-    animation: tile-pop 240ms var(--ease-out) var(--slide) both;
+    animation: tile-pop 200ms ease var(--slide) both;
 }
 
 .tile.is-merged[data-v="2048"] .tile-face,
 .tile.is-merged[data-v="super"] .tile-face {
     animation:
-        tile-pop 240ms var(--ease-out) var(--slide) both,
-        smolder 2.6s ease-in-out calc(var(--slide) + 240ms) infinite alternate;
+        tile-pop 200ms ease var(--slide) both,
+        smolder 2.6s ease-in-out calc(var(--slide) + 200ms) infinite alternate;
 }
 
 @keyframes tile-appear {
-    from { transform: scale(0.15); opacity: 0; }
+    from { transform: scale(0); opacity: 0; }
     to   { transform: scale(1); opacity: 1; }
 }
 
+/* The merged tile grows out of the collision, overshoots, then settles */
 @keyframes tile-pop {
-    0%   { transform: scale(0.86); opacity: 0; }
-    45%  { transform: scale(1.16); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
+    0%   { transform: scale(0); }
+    50%  { transform: scale(1.2); }
+    100% { transform: scale(1); }
 }
 
 .spark {
