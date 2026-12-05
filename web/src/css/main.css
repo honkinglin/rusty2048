@@ -1,4 +1,5 @@
 /* Rusty 2048 styles. Order matters: tokens first, then structure, then pieces. */
+@import './fonts.css';
 @import './themes.css';
 @import './base.css';
 @import './layout.css';
