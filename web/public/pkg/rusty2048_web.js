@@ -357,6 +357,20 @@ export class Rusty2048Web {
         }
     }
     /**
+     * Replace the current game with a fresh one.
+     *
+     * With a seed the tile sequence is fully determined by the seed and the
+     * moves played (used for the daily challenge, where undo is off so every
+     * player faces the same spawns). Without a seed it is a normal game.
+     * @param {number | null} [seed]
+     */
+    start_game(seed) {
+        const ret = wasm.rusty2048web_start_game(this.__wbg_ptr, isLikeNone(seed) ? 0x100000001 : (seed) >>> 0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Whether there is a move to undo
      * @returns {boolean}
      */

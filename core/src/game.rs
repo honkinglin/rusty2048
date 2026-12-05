@@ -696,4 +696,38 @@ mod tests {
         game.continue_game();
         assert_eq!(game.state(), GameState::Playing);
     }
+
+    /// The daily challenge relies on this: same seed + same moves = same game,
+    /// so a saved run can be restored by replaying its moves.
+    #[test]
+    fn test_seeded_games_replay_identically() {
+        let config = GameConfig {
+            seed: Some(20261205),
+            allow_undo: false,
+            ..Default::default()
+        };
+        let mut first = Game::new(config.clone()).unwrap();
+        let mut second = Game::new(config).unwrap();
+        assert_eq!(first.board().to_vec(), second.board().to_vec());
+
+        let pattern = [
+            Direction::Left,
+            Direction::Down,
+            Direction::Right,
+            Direction::Down,
+        ];
+        for dir in pattern.iter().cycle().take(200) {
+            if first.state() == GameState::GameOver {
+                break;
+            }
+            let moved_first = first.make_move(*dir).unwrap();
+            let moved_second = second.make_move(*dir).unwrap();
+            assert_eq!(moved_first, moved_second);
+            assert_eq!(first.board().to_vec(), second.board().to_vec());
+            first.continue_game();
+            second.continue_game();
+        }
+        assert_eq!(first.score().current(), second.score().current());
+        assert!(!first.can_undo());
+    }
 }

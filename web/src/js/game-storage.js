@@ -80,6 +80,7 @@ export class GameStorage {
             const settingsToSave = {
                 language: settings.language,
                 theme: settings.theme,
+                mode: settings.mode,
                 timestamp: Date.now(),
                 version: '1.0.0'
             };

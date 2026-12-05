@@ -335,3 +335,160 @@
     gap: 10px;
     margin-top: 14px;
 }
+
+/* ---------- Mode switch ---------- */
+
+.mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--quiet);
+}
+
+.mode-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink-dim);
+    font-weight: 600;
+    font-size: var(--step--1);
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mode-tab:hover {
+    color: var(--ink);
+}
+
+.mode-tab[aria-selected="true"] {
+    background: var(--tray);
+    color: var(--ink);
+    box-shadow: 0 2px 8px -3px rgba(0, 0, 0, 0.4);
+}
+
+.mode-num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-0);
+    line-height: 1;
+    color: var(--hot);
+}
+
+/* Unplayed-today marker on the daily tab */
+.mode-dot {
+    position: absolute;
+    top: 7px;
+    right: 9px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--hot);
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--hot) 60%, transparent);
+    animation: dot-pulse 2s ease-out infinite;
+}
+
+@keyframes dot-pulse {
+    70%, 100% { box-shadow: 0 0 0 7px transparent; }
+}
+
+/* ---------- Daily panel ---------- */
+
+.daily-panel {
+    display: grid;
+    gap: 10px;
+    max-width: 36ch;
+}
+
+.daily-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-2);
+    line-height: 1;
+}
+
+.daily-title #dailyNumber {
+    color: var(--hot);
+}
+
+.daily-intro {
+    color: var(--ink-dim);
+    font-size: var(--step--1);
+    text-wrap: pretty;
+}
+
+.daily-stats {
+    display: flex;
+    gap: 22px;
+    margin: 0;
+}
+
+.daily-stats dt {
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--ink-dim);
+}
+
+.daily-stats dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-2);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.daily-share {
+    justify-self: start;
+    min-height: 42px;
+    padding: 8px 18px;
+}
+
+@media (max-width: 879px) {
+    .daily-panel {
+        justify-self: center;
+        justify-items: center;
+        text-align: center;
+    }
+
+    .daily-share {
+        justify-self: center;
+    }
+}
+
+/* ---------- Toast ---------- */
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    z-index: 20;
+    max-width: min(90vw, 420px);
+    padding: 12px 18px;
+    border: 1px solid var(--tray-edge);
+    border-radius: 12px;
+    background: var(--tray);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: var(--step--1);
+    text-align: center;
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+    transform: translateX(-50%);
+}
+
+.toast.show {
+    animation: toast-in 260ms var(--ease-out);
+}
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translate(-50%, 12px); }
+}

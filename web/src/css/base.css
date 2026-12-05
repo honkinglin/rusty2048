@@ -60,6 +60,11 @@ p {
     margin: 0;
 }
 
+/* Components set display; keep the hidden attribute authoritative */
+[hidden] {
+    display: none !important;
+}
+
 :focus-visible {
     outline: 3px solid var(--hot);
     outline-offset: 3px;

@@ -84,6 +84,11 @@ export class EventManager {
         document.getElementById('undo').addEventListener('click', () => this.game.handleUndo());
         document.getElementById('langToggle').addEventListener('click', () => this.game.toggleLanguage());
 
+        document.querySelectorAll('.mode-tab').forEach(tab => {
+            tab.addEventListener('click', () => this.game.switchMode(tab.dataset.mode));
+        });
+        document.getElementById('dailyShare').addEventListener('click', () => this.game.shareDaily());
+
         document.querySelectorAll('.swatch').forEach(swatch => {
             swatch.addEventListener('click', () => this.game.applyTheme(swatch.dataset.theme));
         });
@@ -106,6 +111,11 @@ export class EventManager {
             return;
         }
         const dialog = document.getElementById('confirmDialog');
+        const ui = this.game.uiManager;
+        const isDaily = this.game.isDaily();
+        dialog.querySelector('#confirmTitle').textContent = ui.t(isDaily ? 'confirmRestartTitle' : 'confirmTitle');
+        dialog.querySelector('.dialog-text').textContent = ui.t(isDaily ? 'confirmRestartText' : 'confirmText');
+        dialog.querySelector('[value="confirm"]').textContent = ui.t(isDaily ? 'confirmRestartOk' : 'confirmOk');
         dialog.returnValue = '';
         dialog.showModal();
         dialog.querySelector('[value="confirm"]').focus();

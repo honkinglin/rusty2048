@@ -69,12 +69,13 @@
 /* ---------- Stage ---------- */
 
 .stage {
-    --board: clamp(272px, min(calc(100vw - 32px), calc(100svh - 330px)), 520px);
+    --board: clamp(272px, min(calc(100vw - 32px), calc(100svh - 380px)), 520px);
 
     flex: 1;
     display: grid;
     grid-template-columns: var(--board);
     grid-template-areas:
+        "modes"
         "score"
         "board"
         "actions"
@@ -86,11 +87,13 @@
     padding-top: 6px;
 }
 
+.modes { grid-area: modes; }
 .scoreboard { grid-area: score; }
 .board-area { grid-area: board; }
 .actions { grid-area: actions; }
 .theme-picker { grid-area: themes; }
-.howto { grid-area: howto; }
+.howto,
+.daily-panel { grid-area: howto; }
 
 @media (min-width: 880px) {
     .stage {
@@ -98,9 +101,10 @@
 
         grid-template-columns: var(--board) minmax(260px, 330px);
         /* The side column sits vertically centred beside the board */
-        grid-template-rows: 1fr auto auto auto auto 1fr;
+        grid-template-rows: 1fr auto auto auto auto auto 1fr;
         grid-template-areas:
             "board ."
+            "board modes"
             "board score"
             "board actions"
             "board themes"

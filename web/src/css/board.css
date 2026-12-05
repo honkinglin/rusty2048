@@ -235,6 +235,8 @@
     line-height: 0.95;
     letter-spacing: 0.005em;
     text-wrap: balance;
+    /* Break Chinese titles at spaces, never inside a word */
+    word-break: keep-all;
 }
 
 .overlay.is-win .overlay-title {

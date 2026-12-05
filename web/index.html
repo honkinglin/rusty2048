@@ -40,6 +40,19 @@
         </header>
 
         <main class="stage">
+            <nav class="modes" data-i18n-aria="modesLabel" aria-label="Game mode">
+                <div class="mode-switch" role="tablist">
+                    <button class="mode-tab" type="button" role="tab" data-mode="classic" aria-selected="true">
+                        <span data-i18n="modeClassic">Free play</span>
+                    </button>
+                    <button class="mode-tab" type="button" role="tab" data-mode="daily" aria-selected="false">
+                        <span data-i18n="modeDaily">Daily</span>
+                        <span class="mode-num" id="dailyTabNum"></span>
+                        <span class="mode-dot" id="dailyDot" hidden></span>
+                    </button>
+                </div>
+            </nav>
+
             <section class="scoreboard" aria-live="polite">
                 <div class="score-main">
                     <span class="score-label" data-i18n="score">Score</span>
@@ -48,7 +61,7 @@
                 </div>
                 <dl class="score-sub">
                     <div class="score-sub-item" id="bestItem">
-                        <dt data-i18n="best">Best</dt>
+                        <dt id="bestLabel" data-i18n="best">Best</dt>
                         <dd id="best">0</dd>
                     </div>
                     <div class="score-sub-item">
@@ -98,10 +111,30 @@
                 </div>
             </section>
 
-            <section class="howto">
+            <section class="howto" id="howto">
                 <p data-i18n="howto">Slide the board to merge matching numbers: two 8s forge a 16. Keep merging until you forge 2048.</p>
                 <p class="hint hint-keys" data-i18n="hintKeys">Arrow keys or WASD to move</p>
                 <p class="hint hint-touch" data-i18n="hintTouch">Swipe anywhere on the board</p>
+            </section>
+
+            <section class="daily-panel" id="dailyPanel" hidden>
+                <p class="daily-title"><span data-i18n="dailyTitle">Daily challenge</span> <span id="dailyNumber"></span></p>
+                <p class="daily-intro" data-i18n="dailyIntro">Everyone gets the same board today. Undo is off, retries are unlimited and your best run counts.</p>
+                <dl class="daily-stats">
+                    <div>
+                        <dt data-i18n="streak">Streak</dt>
+                        <dd id="dailyStreak">0</dd>
+                    </div>
+                    <div>
+                        <dt data-i18n="tries">Tries</dt>
+                        <dd id="dailyTries">0</dd>
+                    </div>
+                    <div>
+                        <dt data-i18n="nextBoard">Next board in</dt>
+                        <dd id="dailyCountdown">--:--:--</dd>
+                    </div>
+                </dl>
+                <button class="btn btn-quiet daily-share" id="dailyShare" type="button" data-i18n="shareBest" hidden>Share today's best</button>
             </section>
         </main>
     </div>
@@ -116,6 +149,8 @@
             </div>
         </form>
     </dialog>
+
+    <div class="toast" id="toast" role="status" hidden></div>
 
     <script type="module" src="/src/js/main.js"></script>
 </body>

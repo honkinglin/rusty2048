@@ -1,4 +1,5 @@
 import { translate } from './i18n.js';
+import { formatCountdown, loadStreak, msUntilTomorrow, puzzleNumber, todayKey } from './daily.js';
 
 const THEMES = ['Classic', 'Dark', 'Neon', 'Retro', 'Pastel'];
 
@@ -38,8 +39,9 @@ export class UIManager {
         const movesEl = document.getElementById('moves');
 
         const gained = this.previousScore === null ? 0 : score.current - this.previousScore;
+        const best = this.game.getBestScore();
         scoreEl.textContent = score.current;
-        bestEl.textContent = score.best;
+        bestEl.textContent = best;
         movesEl.textContent = this.game.game.get_moves();
 
         if (animate && gained > 0) {
@@ -48,7 +50,7 @@ export class UIManager {
         }
 
         // Highlight "Best" once this game beats the record it started with
-        const beatingRecord = score.current > 0 && score.current >= score.best && score.best > this.bestAtGameStart;
+        const beatingRecord = score.current > 0 && score.current >= best && best > this.bestAtGameStart;
         document.getElementById('bestItem').classList.toggle('is-record', beatingRecord);
 
         this.previousScore = score.current;
@@ -56,9 +58,8 @@ export class UIManager {
 
     // Called when a new game starts so "new record" is measured against the old best
     resetSessionStats() {
-        const score = this.game.game.get_score();
-        this.bestAtGameStart = score.best;
-        this.previousScore = score.current;
+        this.bestAtGameStart = this.game.getBestScore();
+        this.previousScore = this.game.game.get_score().current;
     }
 
     showScorePop(points) {
@@ -93,6 +94,7 @@ export class UIManager {
         }
 
         const score = this.game.game.get_score();
+        const isDaily = this.game.isDaily();
         overlay.classList.toggle('is-win', state === 'won');
 
         if (state === 'won') {
@@ -100,7 +102,19 @@ export class UIManager {
             text.textContent = this.t('winText');
             primary.textContent = this.t('keepGoing');
             primary.onclick = () => this.game.continueGame();
-            secondary.textContent = this.t('newGame');
+            secondary.textContent = this.t(isDaily ? 'shareResult' : 'newGame');
+            secondary.onclick = isDaily ? () => this.game.shareDaily() : () => this.game.handleNewGame();
+            secondary.hidden = false;
+        } else if (isDaily) {
+            const { number, record } = this.game.daily;
+            const board = this.game.game.get_board();
+            const tile = Math.max(...board);
+            const isRecord = score.current >= record.bestScore && record.bestScore > this.bestAtGameStart;
+            title.textContent = this.t('dailyDoneTitle', { n: number });
+            text.textContent = this.t(isRecord ? 'dailyDoneBest' : 'dailyDoneText', { score: score.current, tile });
+            primary.textContent = this.t('shareResult');
+            primary.onclick = () => this.game.shareDaily();
+            secondary.textContent = this.t('tryAgain');
             secondary.onclick = () => this.game.handleNewGame();
             secondary.hidden = false;
         } else {
@@ -124,7 +138,75 @@ export class UIManager {
     }
 
     updateUndoButton() {
-        document.getElementById('undo').disabled = !this.game.game.can_undo();
+        const undo = document.getElementById('undo');
+        undo.disabled = !this.game.game.can_undo();
+        undo.title = this.game.isDaily() ? this.t('undoOffDaily') : '';
+    }
+
+    // ===== Modes and the daily challenge =====
+
+    updateMode() {
+        const isDaily = this.game.isDaily();
+        document.documentElement.dataset.mode = this.game.mode;
+
+        document.querySelectorAll('.mode-tab').forEach(tab => {
+            tab.setAttribute('aria-selected', String(tab.dataset.mode === this.game.mode));
+        });
+
+        // Labels that change meaning with the mode
+        document.getElementById('newGame').dataset.i18n = isDaily ? 'restart' : 'newGame';
+        document.getElementById('bestLabel').dataset.i18n = isDaily ? 'todayBest' : 'best';
+        document.getElementById('howto').hidden = isDaily;
+        document.getElementById('dailyPanel').hidden = !isDaily;
+
+        this.applyTranslations();
+        this.updateDailyPanel();
+    }
+
+    updateDailyPanel() {
+        // Before the daily board is opened, show today's number on the tab anyway
+        const date = this.game.daily?.date ?? todayKey();
+        const streak = loadStreak(date);
+        // A dot on the tab until today's board has been played
+        document.getElementById('dailyDot').hidden = streak.playedToday;
+
+        const number = this.game.daily?.number ?? puzzleNumber(date);
+        document.getElementById('dailyTabNum').textContent = `#${number}`;
+        if (!this.game.isDaily()) return;
+
+        const record = this.game.daily.record;
+        document.getElementById('dailyNumber').textContent = `#${number}`;
+        document.getElementById('dailyStreak').textContent = this.t('days', { n: streak.current });
+        document.getElementById('dailyTries').textContent = record.attempts;
+        document.getElementById('dailyShare').hidden = record.bestScore === 0;
+        this.updateCountdown();
+    }
+
+    updateCountdown() {
+        const el = document.getElementById('dailyCountdown');
+        if (el) el.textContent = formatCountdown(msUntilTomorrow());
+    }
+
+    startDailyClock() {
+        let lastDate = new Date().getDate();
+        setInterval(() => {
+            if (this.game.isDaily() && document.visibilityState === 'visible') this.updateCountdown();
+            const now = new Date().getDate();
+            if (now !== lastDate) {
+                lastDate = now;
+                this.game.onNewDay();
+                this.updateDailyPanel();
+            }
+        }, 1000);
+    }
+
+    showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.hidden = false;
+        this.restartAnimation(toast, 'show');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
     }
 
     // ===== Language =====
@@ -135,6 +217,8 @@ export class UIManager {
         this.currentLanguage = next;
         this.applyTranslations();
         this.updateMessage();
+        this.updateDailyPanel();
+        this.updateUndoButton();
         this.game.saveSettings();
     }
 

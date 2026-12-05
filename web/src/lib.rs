@@ -164,6 +164,24 @@ impl Rusty2048Web {
             .map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
+    /// Replace the current game with a fresh one.
+    ///
+    /// With a seed the tile sequence is fully determined by the seed and the
+    /// moves played (used for the daily challenge, where undo is off so every
+    /// player faces the same spawns). Without a seed it is a normal game.
+    pub fn start_game(&mut self, seed: Option<u32>) -> Result<(), JsValue> {
+        let config = match seed {
+            Some(seed) => GameConfig {
+                seed: Some(u64::from(seed)),
+                allow_undo: false,
+                ..Default::default()
+            },
+            None => GameConfig::default(),
+        };
+        self.game = Game::new(config).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        Ok(())
+    }
+
     /// Whether there is a move to undo
     pub fn can_undo(&self) -> bool {
         self.game.can_undo()

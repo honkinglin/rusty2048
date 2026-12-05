@@ -32,6 +32,14 @@ export class Rusty2048Web {
   get_moves(): number;
   undo(): void;
   /**
+   * Replace the current game with a fresh one.
+   *
+   * With a seed the tile sequence is fully determined by the seed and the
+   * moves played (used for the daily challenge, where undo is off so every
+   * player faces the same spawns). Without a seed it is a normal game.
+   */
+  start_game(seed?: number | null): void;
+  /**
    * Whether there is a move to undo
    */
   can_undo(): boolean;
@@ -64,6 +72,7 @@ export interface InitOutput {
   readonly rusty2048web_get_state: (a: number) => [number, number];
   readonly rusty2048web_get_moves: (a: number) => number;
   readonly rusty2048web_undo: (a: number) => [number, number];
+  readonly rusty2048web_start_game: (a: number, b: number) => [number, number];
   readonly rusty2048web_can_undo: (a: number) => number;
   readonly rusty2048web_continue_game: (a: number) => void;
   readonly rusty2048web_set_theme: (a: number, b: number, c: number) => [number, number];
