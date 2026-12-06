@@ -51,7 +51,12 @@ export class UIManager {
 
         // Highlight "Best" once this game beats the record it started with
         const beatingRecord = score.current > 0 && score.current >= best && best > this.bestAtGameStart;
-        document.getElementById('bestItem').classList.toggle('is-record', beatingRecord);
+        const bestItem = document.getElementById('bestItem');
+        // Chime the moment this game overtakes a real previous record
+        if (animate && beatingRecord && !bestItem.classList.contains('is-record') && this.bestAtGameStart > 0) {
+            this.game.sound.newBest();
+        }
+        bestItem.classList.toggle('is-record', beatingRecord);
 
         this.previousScore = score.current;
     }

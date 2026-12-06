@@ -235,6 +235,23 @@
     }
 }
 
+/* ---------- Blocked move ---------- */
+
+/* The board jolts toward a direction where nothing could move */
+.board.nudge-left  { --nx: -1; --ny: 0; }
+.board.nudge-right { --nx: 1;  --ny: 0; }
+.board.nudge-up    { --nx: 0;  --ny: -1; }
+.board.nudge-down  { --nx: 0;  --ny: 1; }
+
+.board[class*="nudge-"] {
+    animation: board-nudge 240ms var(--ease-out);
+}
+
+@keyframes board-nudge {
+    30% { transform: translate(calc(var(--nx) * 7px), calc(var(--ny) * 7px)); }
+    65% { transform: translate(calc(var(--nx) * -2px), calc(var(--ny) * -2px)); }
+}
+
 /* ---------- Win / game over overlay ---------- */
 
 .overlay {

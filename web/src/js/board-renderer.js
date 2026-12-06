@@ -79,6 +79,16 @@ export class BoardRenderer {
         }, 400);
     }
 
+    // A short jolt toward a direction nothing could move in
+    nudge(direction) {
+        const board = this.board;
+        board.classList.remove('nudge-left', 'nudge-right', 'nudge-up', 'nudge-down');
+        void board.offsetWidth;
+        board.classList.add(`nudge-${direction}`);
+        clearTimeout(this.nudgeTimer);
+        this.nudgeTimer = setTimeout(() => board.classList.remove(`nudge-${direction}`), 260);
+    }
+
     _createTile(value, x, y, extraClass = '') {
         const tile = document.createElement('div');
         tile.className = extraClass ? `tile ${extraClass}` : 'tile';

@@ -139,7 +139,17 @@ export class GameCore {
         this.game.make_move(direction);
         const after = this.game.get_board();
 
-        if (!this.uiManager.hasBoardChanged(before, after)) return;
+        if (!this.uiManager.hasBoardChanged(before, after)) {
+            // Nothing can move that way: bump the board against the wall
+            // (throttled so a held-down key doesn't drum)
+            const now = performance.now();
+            if (now - (this.lastBlocked || 0) > 250) {
+                this.lastBlocked = now;
+                this.renderer.nudge(direction);
+                this.sound.blocked();
+            }
+            return;
+        }
 
         if (this.isDaily()) this.recordDailyMove(direction, after);
 

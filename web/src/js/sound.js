@@ -63,6 +63,39 @@ export class SoundManager {
         vibrate(90);
     }
 
+    // A dull wooden knock: that way is blocked
+    blocked() {
+        if (!this.enabled) return;
+        if (this._ready()) {
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(150, t);
+            osc.frequency.exponentialRampToValueAtTime(70, t + 0.09);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(0.28, t + 0.005);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+
+            osc.connect(gain).connect(this.master);
+            osc.start(t);
+            osc.stop(t + 0.14);
+        }
+        vibrate([8, 30, 8]);
+    }
+
+    // Two bright notes when this game passes the previous best score
+    newBest() {
+        if (!this.enabled) return;
+        if (this._ready()) {
+            const delay = SLIDE_SECONDS + 0.18;
+            this._bell(BASE_FREQ * 3, delay, 0.5, 0.09);
+            this._bell(BASE_FREQ * 4, delay + 0.08, 0.7, 0.09);
+        }
+        vibrate(15);
+    }
+
     undo() {
         if (!this.enabled || !this._ready()) return;
         this._slide(0.6);
