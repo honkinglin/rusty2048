@@ -49,7 +49,14 @@ export class BoardRenderer {
                 }
                 fragment.appendChild(merged);
             } else if (tile.previousPosition) {
-                const el = this._createTile(tile.value, tile.previousPosition.x, tile.previousPosition.y);
+                const { x: fromX, y: fromY } = tile.previousPosition;
+                const el = this._createTile(tile.value, fromX, fromY);
+                // Tiles that travelled squash against whatever stopped them
+                const land = landingSide(fromX, fromY, tile.x, tile.y);
+                if (land) {
+                    el.classList.add('is-landing');
+                    el.dataset.land = land;
+                }
                 fragment.appendChild(el);
                 slides.push({ el, x: tile.x, y: tile.y });
             } else {
@@ -106,4 +113,13 @@ export class BoardRenderer {
             tile.appendChild(spark);
         }
     }
+}
+
+// The side a sliding tile hits when it stops, or null if it did not move
+function landingSide(fromX, fromY, toX, toY) {
+    if (toX < fromX) return 'left';
+    if (toX > fromX) return 'right';
+    if (toY < fromY) return 'up';
+    if (toY > fromY) return 'down';
+    return null;
 }

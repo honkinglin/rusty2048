@@ -154,6 +154,50 @@
         smolder 2.6s ease-in-out calc(var(--slide) + 200ms) infinite alternate;
 }
 
+/* Landing: a tile that slid squashes against the side it hit, then springs back */
+.tile.is-landing .tile-face {
+    animation: tile-land-x 170ms ease-out var(--slide) both;
+}
+
+.tile.is-landing[data-land="up"] .tile-face,
+.tile.is-landing[data-land="down"] .tile-face {
+    animation-name: tile-land-y;
+}
+
+.tile[data-land="left"] .tile-face  { transform-origin: 0% 50%; }
+.tile[data-land="right"] .tile-face { transform-origin: 100% 50%; }
+.tile[data-land="up"] .tile-face    { transform-origin: 50% 0%; }
+.tile[data-land="down"] .tile-face  { transform-origin: 50% 100%; }
+
+/* The 2048 tile keeps smouldering after it lands */
+.tile.is-landing[data-v="2048"] .tile-face,
+.tile.is-landing[data-v="super"] .tile-face {
+    animation:
+        tile-land-x 170ms ease-out var(--slide) both,
+        smolder 2.6s ease-in-out calc(var(--slide) + 170ms) infinite alternate;
+}
+
+.tile.is-landing[data-land="up"][data-v="2048"] .tile-face,
+.tile.is-landing[data-land="down"][data-v="2048"] .tile-face,
+.tile.is-landing[data-land="up"][data-v="super"] .tile-face,
+.tile.is-landing[data-land="down"][data-v="super"] .tile-face {
+    animation-name: tile-land-y, smolder;
+}
+
+@keyframes tile-land-x {
+    0%   { transform: scale(1, 1); }
+    35%  { transform: scale(0.88, 1.07); }
+    70%  { transform: scale(1.03, 0.98); }
+    100% { transform: scale(1, 1); }
+}
+
+@keyframes tile-land-y {
+    0%   { transform: scale(1, 1); }
+    35%  { transform: scale(1.07, 0.88); }
+    70%  { transform: scale(0.98, 1.03); }
+    100% { transform: scale(1, 1); }
+}
+
 @keyframes tile-appear {
     from { transform: scale(0); opacity: 0; }
     to   { transform: scale(1); opacity: 1; }
