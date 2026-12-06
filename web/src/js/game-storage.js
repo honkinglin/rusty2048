@@ -81,6 +81,7 @@ export class GameStorage {
                 language: settings.language,
                 theme: settings.theme,
                 mode: settings.mode,
+                sound: settings.sound,
                 timestamp: Date.now(),
                 version: '1.0.0'
             };

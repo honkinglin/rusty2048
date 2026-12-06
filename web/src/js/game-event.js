@@ -83,6 +83,7 @@ export class EventManager {
         document.getElementById('newGame').addEventListener('click', () => this.requestNewGame());
         document.getElementById('undo').addEventListener('click', () => this.game.handleUndo());
         document.getElementById('langToggle').addEventListener('click', () => this.game.toggleLanguage());
+        document.getElementById('soundToggle').addEventListener('click', () => this.game.toggleSound());
 
         document.querySelectorAll('.mode-tab').forEach(tab => {
             tab.addEventListener('click', () => this.game.switchMode(tab.dataset.mode));

@@ -177,8 +177,13 @@
     width: 40px;
     height: 40px;
     border-radius: 10px;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--ink-dim);
+    cursor: pointer;
     transition: color 150ms ease;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .icon-btn:hover {

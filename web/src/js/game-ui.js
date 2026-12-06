@@ -209,6 +209,15 @@ export class UIManager {
         this.toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
     }
 
+    // ===== Sound =====
+
+    updateSoundToggle(enabled) {
+        const toggle = document.getElementById('soundToggle');
+        toggle.setAttribute('aria-pressed', String(enabled));
+        toggle.querySelector('.icon-sound-on').toggleAttribute('hidden', !enabled);
+        toggle.querySelector('.icon-sound-off').toggleAttribute('hidden', enabled);
+    }
+
     // ===== Language =====
 
     async toggleLanguage() {

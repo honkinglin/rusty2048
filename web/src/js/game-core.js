@@ -4,6 +4,7 @@ import { AnimationManager } from './game-animation.js';
 import { EventManager } from './game-event.js';
 import { UIManager } from './game-ui.js';
 import { GameStorage } from './game-storage.js';
+import { SoundManager } from './sound.js';
 import * as daily from './daily.js';
 
 const MODES = ['classic', 'daily'];
@@ -21,6 +22,7 @@ export class GameCore {
         this.uiManager = new UIManager(this);
         this.eventManager = new EventManager(this, this.renderer);
         this.storage = new GameStorage();
+        this.sound = new SoundManager();
     }
 
     async init() {
@@ -143,6 +145,7 @@ export class GameCore {
 
         const animTiles = this.animationManager.buildAnimationFromBoards(before, after, direction);
         this.renderer.actuate(animTiles);
+        this.playMoveSound(animTiles);
         this.previousBoard = after;
 
         this.uiManager.updateStats();
@@ -150,6 +153,18 @@ export class GameCore {
         this.uiManager.updateUndoButton();
         this.uiManager.updateDailyPanel();
         this.saveGameState();
+    }
+
+    playMoveSound(animTiles) {
+        let highestMerge = 0;
+        for (const tile of animTiles) {
+            if (tile.mergedFrom) highestMerge = Math.max(highestMerge, tile.value);
+        }
+        this.sound.move(highestMerge);
+
+        const state = this.game.get_state();
+        if (state === 'won') this.sound.win();
+        else if (state === 'game_over') this.sound.gameOver();
     }
 
     recordDailyMove(direction, board) {
@@ -172,6 +187,7 @@ export class GameCore {
     handleUndo() {
         if (!this.game.can_undo()) return;
         this.game.undo();
+        this.sound.undo();
         this.uiManager.updateGrid();
         this.uiManager.updateStats({ animate: false });
         this.uiManager.updateMessage();
@@ -258,6 +274,18 @@ export class GameCore {
         this.uiManager.applyTranslations();
 
         await this.uiManager.applyTheme(settings?.theme || 'Classic');
+
+        this.setSound(settings?.sound ?? true);
+    }
+
+    setSound(enabled) {
+        this.sound.setEnabled(enabled);
+        this.uiManager.updateSoundToggle(enabled);
+    }
+
+    toggleSound() {
+        this.setSound(!this.sound.enabled);
+        this.saveSettings();
     }
 
     saveSettings() {
@@ -265,6 +293,7 @@ export class GameCore {
             language: this.uiManager.getCurrentLanguage(),
             theme: this.uiManager.getCurrentTheme(),
             mode: this.mode,
+            sound: this.sound.enabled,
         });
     }
 
