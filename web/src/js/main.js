@@ -1,4 +1,5 @@
 import { GameCore } from './game-core.js';
+import { inject } from '@vercel/analytics';
 
 // Game instance
 let game;
@@ -39,6 +40,9 @@ async function initGame() {
     
     // 初始化 PWA 功能
     initPWA();
+    
+    // 初始化 Vercel Analytics
+    inject();
     
     // 游戏胜利事件处理
     if (game.onGameWon) {
