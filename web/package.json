@@ -25,6 +25,7 @@
     "wasm-pack": "^0.12.0"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "pixi.js": "^8.12.0"
   }
 }
