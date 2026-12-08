@@ -385,6 +385,20 @@ export class Rusty2048Web {
         wasm.rusty2048web_continue_game(this.__wbg_ptr);
     }
     /**
+     * The move the expectimax AI recommends ("up", "down", "left" or "right"),
+     * or None when no move is possible
+     * @returns {string | undefined}
+     */
+    hint() {
+        const ret = wasm.rusty2048web_hint(this.__wbg_ptr);
+        let v1;
+        if (ret[0] !== 0) {
+            v1 = getStringFromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        }
+        return v1;
+    }
+    /**
      * @param {string} theme_name
      */
     set_theme(theme_name) {

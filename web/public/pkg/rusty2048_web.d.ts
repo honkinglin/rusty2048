@@ -47,6 +47,11 @@ export class Rusty2048Web {
    * Keep playing after reaching 2048
    */
   continue_game(): void;
+  /**
+   * The move the expectimax AI recommends ("up", "down", "left" or "right"),
+   * or None when no move is possible
+   */
+  hint(): string | undefined;
   set_theme(theme_name: string): void;
   /**
    * Get current theme information
@@ -75,6 +80,7 @@ export interface InitOutput {
   readonly rusty2048web_start_game: (a: number, b: number) => [number, number];
   readonly rusty2048web_can_undo: (a: number) => number;
   readonly rusty2048web_continue_game: (a: number) => void;
+  readonly rusty2048web_hint: (a: number) => [number, number];
   readonly rusty2048web_set_theme: (a: number, b: number, c: number) => [number, number];
   readonly rusty2048web_get_theme: (a: number) => any;
   readonly init_panic_hook: () => void;

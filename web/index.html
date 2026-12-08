@@ -84,6 +84,10 @@
                         <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
                     </div>
                     <div class="tiles" id="tiles" aria-hidden="true"></div>
+                    <div class="hint-arrow" id="hintArrow" role="status" hidden>
+                        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 18 62 50 30 82" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span class="visually-hidden" id="hintText"></span>
+                    </div>
                     <div class="overlay" id="overlay" hidden>
                         <div class="overlay-card" role="alertdialog" aria-labelledby="overlayTitle" aria-describedby="overlayText">
                             <p class="overlay-title" id="overlayTitle"></p>
@@ -102,6 +106,11 @@
                 <button class="btn btn-quiet" id="undo" type="button" data-i18n="undo" disabled>
                     Undo
                 </button>
+                <button class="btn btn-quiet btn-hint" id="hint" type="button">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3Z"/></svg>
+                    <span data-i18n="hint">Hint</span>
+                    <span class="hint-count" id="hintCount" aria-hidden="true">3</span>
+                </button>
             </section>
 
             <section class="theme-picker">
@@ -117,7 +126,7 @@
 
             <section class="howto" id="howto">
                 <p data-i18n="howto">Slide the board to merge matching numbers: two 8s forge a 16. Keep merging until you forge 2048.</p>
-                <p class="hint hint-keys" data-i18n="hintKeys">Arrow keys or WASD to move</p>
+                <p class="hint hint-keys" data-i18n="hintKeys">Arrow keys or WASD to move, H for a hint</p>
                 <p class="hint hint-touch" data-i18n="hintTouch">Swipe anywhere on the board</p>
             </section>
 

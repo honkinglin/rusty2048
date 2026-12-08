@@ -1,4 +1,4 @@
-use rusty2048_core::{Direction, Game, GameConfig, GameState};
+use rusty2048_core::{AIAlgorithm, AIPlayer, Direction, Game, GameConfig, GameState};
 use rusty2048_shared::{I18n, Language, TranslationKey};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -190,6 +190,24 @@ impl Rusty2048Web {
     /// Keep playing after reaching 2048
     pub fn continue_game(&mut self) {
         self.game.continue_game();
+    }
+
+    /// The move the expectimax AI recommends ("up", "down", "left" or "right"),
+    /// or None when no move is possible
+    pub fn hint(&self) -> Option<String> {
+        if self.game.state() == GameState::GameOver {
+            return None;
+        }
+        let direction = AIPlayer::new(AIAlgorithm::Expectimax)
+            .get_best_move(&self.game)
+            .ok()?;
+        let name = match direction {
+            Direction::Up => "up",
+            Direction::Down => "down",
+            Direction::Left => "left",
+            Direction::Right => "right",
+        };
+        Some(name.to_string())
     }
 
     pub fn set_theme(&mut self, theme_name: &str) -> Result<(), JsValue> {

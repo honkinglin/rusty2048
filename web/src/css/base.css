@@ -62,6 +62,16 @@ p {
     margin: 0;
 }
 
+/* Read by screen readers, invisible on screen */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* Components set display; keep the hidden attribute authoritative */
 [hidden] {
     display: none !important;

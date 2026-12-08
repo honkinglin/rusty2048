@@ -18,6 +18,7 @@ export const rusty2048web_undo: (a: number) => [number, number];
 export const rusty2048web_start_game: (a: number, b: number) => [number, number];
 export const rusty2048web_can_undo: (a: number) => number;
 export const rusty2048web_continue_game: (a: number) => void;
+export const rusty2048web_hint: (a: number) => [number, number];
 export const rusty2048web_set_theme: (a: number, b: number, c: number) => [number, number];
 export const rusty2048web_get_theme: (a: number) => any;
 export const init_panic_hook: () => void;

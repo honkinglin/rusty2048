@@ -8,12 +8,15 @@ import { SoundManager } from './sound.js';
 import * as daily from './daily.js';
 
 const MODES = ['classic', 'daily'];
+// Free AI hints per free-play game (the hook for rewarded ads later)
+const HINTS_PER_GAME = 3;
 
 export class GameCore {
     constructor() {
         this.game = null;
         this.previousBoard = null;
         this.mode = 'classic';
+        this.hintsLeft = HINTS_PER_GAME;
         // Daily challenge state: { date, number, seed, record }
         this.daily = null;
 
@@ -72,6 +75,7 @@ export class GameCore {
 
     switchMode(mode) {
         if (!MODES.includes(mode) || mode === this.mode) return;
+        this.renderer.clearHint();
 
         this.saveGameState();
         this.mode = mode;
@@ -91,8 +95,10 @@ export class GameCore {
 
     restoreClassic() {
         this.game.start_game(undefined);
+        this.hintsLeft = HINTS_PER_GAME;
         const saved = this.storage.loadGameState();
         if (!saved) return;
+        if (Number.isInteger(saved.hintsLeft)) this.hintsLeft = saved.hintsLeft;
         try {
             const board = Array.isArray(saved.board) ? saved.board : Array.from(saved.board);
             this.game.load_game(board, saved.score, saved.moves, saved.state);
@@ -151,6 +157,7 @@ export class GameCore {
             return;
         }
 
+        this.renderer.clearHint();
         if (this.isDaily()) this.recordDailyMove(direction, after);
 
         const animTiles = this.animationManager.buildAnimationFromBoards(before, after, direction);
@@ -197,6 +204,7 @@ export class GameCore {
     handleUndo() {
         if (!this.game.can_undo()) return;
         this.game.undo();
+        this.renderer.clearHint();
         this.sound.undo();
         this.uiManager.updateGrid();
         this.uiManager.updateStats({ animate: false });
@@ -217,10 +225,29 @@ export class GameCore {
             this.game.start_game(this.daily.seed);
         } else {
             this.game.new_game();
+            this.hintsLeft = HINTS_PER_GAME;
             this.storage.clearGameState();
         }
+        this.renderer.clearHint();
         this.uiManager.resetSessionStats();
         this.uiManager.updateDisplay();
+    }
+
+    // Ask the AI for the best move and point at it. Free play only: the daily
+    // board is the same for everyone, so it stays a fair contest.
+    handleHint() {
+        if (this.isDaily() || this.hintsLeft <= 0) return;
+        if (this.game.get_state() === 'game_over') return;
+
+        const direction = this.game.hint();
+        if (!direction) return;
+
+        this.hintsLeft -= 1;
+        const ui = this.uiManager;
+        this.renderer.showHint(direction, ui.t('hintSays', { dir: ui.t(`dir_${direction}`) }));
+        this.sound.hint();
+        ui.updateHintButton();
+        this.saveGameState();
     }
 
     // Keep playing after reaching 2048
@@ -271,6 +298,7 @@ export class GameCore {
             score: this.game.get_score(),
             moves: this.game.get_moves(),
             state: this.game.get_state(),
+            hintsLeft: this.hintsLeft,
         });
     }
 

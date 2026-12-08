@@ -146,6 +146,20 @@ export class UIManager {
         const undo = document.getElementById('undo');
         undo.disabled = !this.game.game.can_undo();
         undo.title = this.game.isDaily() ? this.t('undoOffDaily') : '';
+        // Hints share every refresh point with undo
+        this.updateHintButton();
+    }
+
+    updateHintButton() {
+        const button = document.getElementById('hint');
+        const daily = this.game.isDaily();
+        const left = this.game.hintsLeft;
+        button.disabled = daily || left <= 0 || this.game.game.get_state() === 'game_over';
+        button.title = daily ? this.t('hintOffDaily') : (left <= 0 ? this.t('hintsUsedUp') : '');
+        button.setAttribute('aria-label', daily ? this.t('hintOffDaily') : this.t('hintLabel', { n: left }));
+        const count = document.getElementById('hintCount');
+        count.textContent = left;
+        count.hidden = daily;
     }
 
     // ===== Modes and the daily challenge =====

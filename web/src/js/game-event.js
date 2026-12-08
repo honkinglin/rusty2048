@@ -32,6 +32,11 @@ export class EventManager {
             if (e.altKey || e.ctrlKey || e.metaKey) return;
             if (document.getElementById('confirmDialog').open) return;
 
+            if (e.key === 'h' || e.key === 'H') {
+                this.game.handleHint();
+                return;
+            }
+
             const direction = KEY_DIRECTIONS[e.key];
             if (!direction) return;
 
@@ -82,6 +87,7 @@ export class EventManager {
     setupButtonControls() {
         document.getElementById('newGame').addEventListener('click', () => this.requestNewGame());
         document.getElementById('undo').addEventListener('click', () => this.game.handleUndo());
+        document.getElementById('hint').addEventListener('click', () => this.game.handleHint());
         document.getElementById('langToggle').addEventListener('click', () => this.game.toggleLanguage());
         document.getElementById('soundToggle').addEventListener('click', () => this.game.toggleSound());
 

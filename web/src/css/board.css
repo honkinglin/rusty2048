@@ -235,6 +235,62 @@
     }
 }
 
+/* ---------- AI hint ---------- */
+
+/* A big chevron across the board pointing the suggested way, with the
+   target wall lit up. It clears on the next move. */
+.hint-arrow {
+    --rot: 0deg;
+
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-board);
+    pointer-events: none;
+    color: var(--hot);
+}
+
+.hint-arrow[data-dir="down"]  { --rot: 90deg; }
+.hint-arrow[data-dir="left"]  { --rot: 180deg; }
+.hint-arrow[data-dir="up"]    { --rot: -90deg; }
+
+/* Lit edge on the side the tiles should go */
+.hint-arrow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(calc(var(--rot) + 90deg),
+        transparent 62%,
+        color-mix(in oklab, var(--hot) 34%, transparent));
+}
+
+.hint-arrow svg {
+    width: 34%;
+    rotate: var(--rot);
+    filter: drop-shadow(0 0 14px color-mix(in oklab, var(--hot) 70%, transparent))
+        drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+
+.hint-arrow.show {
+    animation: hint-in 220ms var(--ease-out) both;
+}
+
+.hint-arrow.show svg {
+    animation: hint-push 900ms ease-in-out 220ms 3;
+}
+
+@keyframes hint-in {
+    from { opacity: 0; }
+}
+
+/* The chevron pushes toward the wall it points at */
+@keyframes hint-push {
+    50% { translate: calc(cos(var(--rot)) * 9%) calc(sin(var(--rot)) * 9%); }
+}
+
 /* ---------- Blocked move ---------- */
 
 /* The board jolts toward a direction where nothing could move */

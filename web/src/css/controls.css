@@ -151,8 +151,61 @@
 
 .actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.25fr 1fr 1fr;
     gap: 10px;
+}
+
+/* The side column is narrower than the phone layout: New game gets its own row */
+@media (min-width: 880px) {
+    .actions {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    #newGame {
+        grid-column: 1 / -1;
+    }
+}
+
+.actions .btn {
+    white-space: nowrap;
+}
+
+.btn-hint {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding-inline: 12px;
+}
+
+.btn-hint svg {
+    flex: none;
+    color: var(--hot);
+}
+
+.btn-hint:disabled svg {
+    color: inherit;
+}
+
+/* Charges left this game */
+.hint-count {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--hot);
+    color: var(--hot-ink);
+    font-weight: 700;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.btn-hint:disabled .hint-count {
+    background: color-mix(in oklab, var(--quiet-ink) 30%, transparent);
+    color: var(--quiet-ink);
 }
 
 .chip-btn {

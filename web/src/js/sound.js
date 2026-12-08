@@ -96,6 +96,13 @@ export class SoundManager {
         vibrate(15);
     }
 
+    // A soft rising pair: "here's an idea"
+    hint() {
+        if (!this.enabled || !this._ready()) return;
+        this._bell(BASE_FREQ * 1.5, 0, 0.45, 0.08);
+        this._bell(BASE_FREQ * 2, 0.07, 0.6, 0.08);
+    }
+
     undo() {
         if (!this.enabled || !this._ready()) return;
         this._slide(0.6);

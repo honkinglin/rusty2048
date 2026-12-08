@@ -16,6 +16,7 @@ export class GameStorage {
                 score: gameState.score,
                 moves: gameState.moves,
                 state: gameState.state,
+                hintsLeft: gameState.hintsLeft,
                 timestamp: Date.now(),
                 version: '1.0.0' // 用于版本兼容性
             };

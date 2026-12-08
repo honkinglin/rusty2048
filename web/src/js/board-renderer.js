@@ -79,6 +79,21 @@ export class BoardRenderer {
         }, 400);
     }
 
+    // Point an arrow across the board in the suggested direction
+    showHint(direction, label) {
+        const arrow = document.getElementById('hintArrow');
+        arrow.dataset.dir = direction;
+        document.getElementById('hintText').textContent = label;
+        arrow.hidden = false;
+        arrow.classList.remove('show');
+        void arrow.offsetWidth;
+        arrow.classList.add('show');
+    }
+
+    clearHint() {
+        document.getElementById('hintArrow').hidden = true;
+    }
+
     // A short jolt toward a direction nothing could move in
     nudge(direction) {
         const board = this.board;
