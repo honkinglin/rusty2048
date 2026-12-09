@@ -308,6 +308,63 @@
     65% { transform: translate(calc(var(--nx) * -2px), calc(var(--ny) * -2px)); }
 }
 
+/* ---------- Hammer ---------- */
+
+/* Hammer raised: tiles tremble and the one under the pointer lights up */
+.board.is-smashing {
+    cursor: crosshair;
+}
+
+.board.is-smashing .tile .tile-face {
+    animation: tile-tremble 0.5s ease-in-out infinite alternate;
+}
+
+.board.is-smashing .tile:nth-child(2n) .tile-face {
+    animation-delay: -0.25s;
+}
+
+.board.is-smashing .tile:hover .tile-face {
+    outline: 3px solid var(--hot);
+    outline-offset: 2px;
+}
+
+@keyframes tile-tremble {
+    from { rotate: -1.6deg; }
+    to   { rotate: 1.6deg; }
+}
+
+/* The blow: the tile jolts, then breaks into four shards that fly apart */
+.tile.is-smashed {
+    z-index: 3;
+}
+
+.board .tile.is-smashed > .tile-face:not(.shard) {
+    animation: smash-hit 90ms ease-out forwards;
+}
+
+.tile.is-smashed > .shard {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    animation: shard-fly 520ms cubic-bezier(0.2, 0.7, 0.3, 1) 90ms forwards;
+}
+
+.shard-a { --sx: -46%; --sy: -40%; --sr: -28deg; clip-path: polygon(0 0, 55% 0, 45% 50%, 0 60%); }
+.shard-b { --sx: 44%;  --sy: -48%; --sr: 32deg;  clip-path: polygon(55% 0, 100% 0, 100% 45%, 45% 50%); }
+.shard-c { --sx: -42%; --sy: 46%;  --sr: 22deg;  clip-path: polygon(0 60%, 45% 50%, 50% 100%, 0 100%); }
+.shard-d { --sx: 46%;  --sy: 42%;  --sr: -34deg; clip-path: polygon(45% 50%, 100% 45%, 100% 100%, 50% 100%); }
+
+@keyframes smash-hit {
+    0%   { transform: scale(1); opacity: 1; }
+    50%  { transform: scale(0.9) rotate(-3deg); opacity: 1; }
+    100% { transform: scale(0.95); opacity: 0; }
+}
+
+@keyframes shard-fly {
+    0%   { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translate(var(--sx), var(--sy)) rotate(var(--sr)) scale(0.7); }
+}
+
 /* ---------- Win / game over overlay ---------- */
 
 .overlay {

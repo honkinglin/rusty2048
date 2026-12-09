@@ -40,6 +40,9 @@ pub struct Game {
     previous_board: Option<Board>,
     /// Previous score for undo
     previous_score: Option<Score>,
+    /// Move count and state to restore on undo (a removed tile does not count as a move)
+    previous_moves: u32,
+    previous_state: GameState,
 }
 
 impl Game {
@@ -59,6 +62,8 @@ impl Game {
             start_time,
             previous_board: None,
             previous_score: None,
+            previous_moves: 0,
+            previous_state: GameState::Playing,
         };
 
         // Add initial tiles
@@ -147,6 +152,9 @@ impl Game {
             if let Some((board, score)) = snapshot {
                 self.previous_board = Some(board);
                 self.previous_score = Some(score);
+                self.previous_moves = self.moves;
+                // Moving out of Won is "keep going"; undo lands back in play
+                self.previous_state = GameState::Playing;
             }
 
             self.moves += 1;
@@ -186,12 +194,42 @@ impl Game {
         {
             self.board = prev_board;
             self.score = prev_score;
-            self.moves = self.moves.saturating_sub(1);
-            self.state = GameState::Playing;
+            self.moves = self.previous_moves;
+            self.state = self.previous_state.clone();
         } else {
             return Err(GameError::NoUndoAvailable);
         }
 
+        Ok(())
+    }
+
+    /// Remove the tile at (row, col): the "hammer" power-up.
+    ///
+    /// It works on a finished board too, which turns a lost game back into a
+    /// playable one (an empty cell always leaves a legal move). Undo puts the
+    /// tile back. The last tile on the board cannot be removed.
+    pub fn remove_tile(&mut self, row: usize, col: usize) -> GameResult<()> {
+        if self.board.get_tile(row, col)?.is_empty() {
+            return Err(GameError::InvalidOperation("no tile to remove".into()));
+        }
+        let size = self.board.size();
+        if size * size - self.board.empty_positions().len() <= 1 {
+            return Err(GameError::InvalidOperation(
+                "cannot remove the last tile".into(),
+            ));
+        }
+
+        if self.config.allow_undo {
+            self.previous_board = Some(self.board.clone_board());
+            self.previous_score = Some(self.score.clone());
+            self.previous_moves = self.moves;
+            self.previous_state = self.state.clone();
+        }
+
+        self.board.set_tile(row, col, Tile::empty())?;
+        if self.state == GameState::GameOver {
+            self.state = GameState::Playing;
+        }
         Ok(())
     }
 
@@ -602,6 +640,64 @@ mod tests {
         game.load_from_state(board, Score::new(), 0, GameState::Playing)
             .unwrap();
         game
+    }
+
+    #[test]
+    fn test_remove_tile_rescues_a_lost_game_and_undo_restores_it() {
+        #[rustfmt::skip]
+        let board = vec![
+            2, 4, 2, 4,
+            4, 2, 4, 2,
+            2, 4, 2, 4,
+            4, 2, 4, 2,
+        ];
+        let mut game = Game::new(GameConfig {
+            seed: Some(7),
+            ..Default::default()
+        })
+        .unwrap();
+        game.load_from_state(board.clone(), Score::new(), 30, GameState::GameOver)
+            .unwrap();
+
+        game.remove_tile(1, 1).unwrap();
+        assert_eq!(game.state(), GameState::Playing);
+        assert!(game.board().get_tile(1, 1).unwrap().is_empty());
+        assert_eq!(game.moves(), 30, "removing a tile is not a move");
+
+        game.undo().unwrap();
+        assert_eq!(game.board().get_tile(1, 1).unwrap().value, 2);
+        assert_eq!(game.state(), GameState::GameOver);
+        assert_eq!(game.moves(), 30);
+    }
+
+    #[test]
+    fn test_remove_tile_rejects_empty_cells_and_the_last_tile() {
+        #[rustfmt::skip]
+        let mut game = game_with_board(vec![
+            2, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+        ]);
+        assert!(game.remove_tile(0, 1).is_err());
+        assert!(game.remove_tile(0, 0).is_err());
+        assert!(game.remove_tile(9, 9).is_err());
+    }
+
+    #[test]
+    fn test_undo_restores_move_count() {
+        #[rustfmt::skip]
+        let mut game = game_with_board(vec![
+            2, 2, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+        ]);
+        assert!(game.make_move(Direction::Left).unwrap());
+        assert_eq!(game.moves(), 1);
+        game.undo().unwrap();
+        assert_eq!(game.moves(), 0);
+        assert_eq!(game.state(), GameState::Playing);
     }
 
     #[test]

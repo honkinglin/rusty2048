@@ -94,6 +94,33 @@ export class BoardRenderer {
         document.getElementById('hintArrow').hidden = true;
     }
 
+    setSmashing(on) {
+        this.board.classList.toggle('is-smashing', on);
+    }
+
+    // Shatter the tile at (x, y): a short shake, then four shards fly apart
+    smash(x, y) {
+        const matches = [...this.layer.children].filter(el =>
+            el.style.getPropertyValue('--x') == x && el.style.getPropertyValue('--y') == y);
+        const tile = matches.at(-1);
+        if (!tile) return;
+        for (const el of matches.slice(0, -1)) el.remove();
+
+        // Drop any move animation still attached so the smash wins
+        tile.classList.remove('is-new', 'is-merged', 'is-landing');
+        delete tile.dataset.land;
+        tile.querySelectorAll('.spark').forEach(spark => spark.remove());
+
+        const face = tile.querySelector('.tile-face');
+        for (const piece of ['a', 'b', 'c', 'd']) {
+            const shard = face.cloneNode(true);
+            shard.classList.add('shard', `shard-${piece}`);
+            tile.appendChild(shard);
+        }
+        tile.classList.add('is-smashed');
+        setTimeout(() => tile.remove(), 700);
+    }
+
     // A short jolt toward a direction nothing could move in
     nudge(direction) {
         const board = this.board;

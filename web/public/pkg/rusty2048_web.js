@@ -167,6 +167,10 @@ function debugString(val) {
     return className;
 }
 
+export function init_panic_hook() {
+    wasm.init_panic_hook();
+}
+
 function takeFromExternrefTable0(idx) {
     const value = wasm.__wbindgen_export_4.get(idx);
     wasm.__externref_table_dealloc(idx);
@@ -182,20 +186,16 @@ function getUint32ArrayMemory0() {
     return cachedUint32ArrayMemory0;
 }
 
-function passArray32ToWasm0(arg, malloc) {
-    const ptr = malloc(arg.length * 4, 4) >>> 0;
-    getUint32ArrayMemory0().set(arg, ptr / 4);
-    WASM_VECTOR_LEN = arg.length;
-    return ptr;
-}
-
 function getArrayU32FromWasm0(ptr, len) {
     ptr = ptr >>> 0;
     return getUint32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
 }
 
-export function init_panic_hook() {
-    wasm.init_panic_hook();
+function passArray32ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 4, 4) >>> 0;
+    getUint32ArrayMemory0().set(arg, ptr / 4);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
 }
 
 const Rusty2048WebFinalization = (typeof FinalizationRegistry === 'undefined')
@@ -215,11 +215,29 @@ export class Rusty2048Web {
         const ptr = this.__destroy_into_raw();
         wasm.__wbg_rusty2048web_free(ptr, 0);
     }
-    constructor() {
-        const ret = wasm.rusty2048web_new();
-        this.__wbg_ptr = ret >>> 0;
-        Rusty2048WebFinalization.register(this, this.__wbg_ptr, this);
-        return this;
+    /**
+     * Replace the current game with a fresh one.
+     *
+     * With a seed the tile sequence is fully determined by the seed and the
+     * moves played (used for the daily challenge, where undo is off so every
+     * player faces the same spawns). Without a seed it is a normal game.
+     * @param {number | null} [seed]
+     */
+    start_game(seed) {
+        const ret = wasm.rusty2048web_start_game(this.__wbg_ptr, isLikeNone(seed) ? 0x100000001 : (seed) >>> 0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Remove the tile at board index (row * 4 + col): the hammer power-up
+     * @param {number} index
+     */
+    remove_tile(index) {
+        const ret = wasm.rusty2048web_remove_tile(this.__wbg_ptr, index);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Get current language
@@ -250,12 +268,10 @@ export class Rusty2048Web {
         }
     }
     /**
-     * Get supported languages
-     * @returns {any}
+     * Keep playing after reaching 2048
      */
-    get_supported_languages() {
-        const ret = wasm.rusty2048web_get_supported_languages(this.__wbg_ptr);
-        return ret;
+    continue_game() {
+        wasm.rusty2048web_continue_game(this.__wbg_ptr);
     }
     /**
      * Get translation for a key
@@ -276,11 +292,99 @@ export class Rusty2048Web {
             wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
         }
     }
+    /**
+     * Get supported languages
+     * @returns {any}
+     */
+    get_supported_languages() {
+        const ret = wasm.rusty2048web_get_supported_languages(this.__wbg_ptr);
+        return ret;
+    }
+    constructor() {
+        const ret = wasm.rusty2048web_new();
+        this.__wbg_ptr = ret >>> 0;
+        Rusty2048WebFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * The move the expectimax AI recommends ("up", "down", "left" or "right"),
+     * or None when no move is possible
+     * @returns {string | undefined}
+     */
+    hint() {
+        const ret = wasm.rusty2048web_hint(this.__wbg_ptr);
+        let v1;
+        if (ret[0] !== 0) {
+            v1 = getStringFromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        }
+        return v1;
+    }
+    undo() {
+        const ret = wasm.rusty2048web_undo(this.__wbg_ptr);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Whether there is a move to undo
+     * @returns {boolean}
+     */
+    can_undo() {
+        const ret = wasm.rusty2048web_can_undo(this.__wbg_ptr);
+        return ret !== 0;
+    }
     new_game() {
         const ret = wasm.rusty2048web_new_game(this.__wbg_ptr);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * @returns {Uint32Array}
+     */
+    get_board() {
+        const ret = wasm.rusty2048web_get_board(this.__wbg_ptr);
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * @returns {number}
+     */
+    get_moves() {
+        const ret = wasm.rusty2048web_get_moves(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {any}
+     */
+    get_score() {
+        const ret = wasm.rusty2048web_get_score(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {string}
+     */
+    get_state() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.rusty2048web_get_state(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Get current theme information
+     * @returns {any}
+     */
+    get_theme() {
+        const ret = wasm.rusty2048web_get_theme(this.__wbg_ptr);
+        return ret;
     }
     /**
      * Load game from saved state
@@ -313,92 +417,6 @@ export class Rusty2048Web {
         return ret[0] !== 0;
     }
     /**
-     * @returns {Uint32Array}
-     */
-    get_board() {
-        const ret = wasm.rusty2048web_get_board(this.__wbg_ptr);
-        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
-        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
-        return v1;
-    }
-    /**
-     * @returns {any}
-     */
-    get_score() {
-        const ret = wasm.rusty2048web_get_score(this.__wbg_ptr);
-        return ret;
-    }
-    /**
-     * @returns {string}
-     */
-    get_state() {
-        let deferred1_0;
-        let deferred1_1;
-        try {
-            const ret = wasm.rusty2048web_get_state(this.__wbg_ptr);
-            deferred1_0 = ret[0];
-            deferred1_1 = ret[1];
-            return getStringFromWasm0(ret[0], ret[1]);
-        } finally {
-            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
-     * @returns {number}
-     */
-    get_moves() {
-        const ret = wasm.rusty2048web_get_moves(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    undo() {
-        const ret = wasm.rusty2048web_undo(this.__wbg_ptr);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
-     * Replace the current game with a fresh one.
-     *
-     * With a seed the tile sequence is fully determined by the seed and the
-     * moves played (used for the daily challenge, where undo is off so every
-     * player faces the same spawns). Without a seed it is a normal game.
-     * @param {number | null} [seed]
-     */
-    start_game(seed) {
-        const ret = wasm.rusty2048web_start_game(this.__wbg_ptr, isLikeNone(seed) ? 0x100000001 : (seed) >>> 0);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
-     * Whether there is a move to undo
-     * @returns {boolean}
-     */
-    can_undo() {
-        const ret = wasm.rusty2048web_can_undo(this.__wbg_ptr);
-        return ret !== 0;
-    }
-    /**
-     * Keep playing after reaching 2048
-     */
-    continue_game() {
-        wasm.rusty2048web_continue_game(this.__wbg_ptr);
-    }
-    /**
-     * The move the expectimax AI recommends ("up", "down", "left" or "right"),
-     * or None when no move is possible
-     * @returns {string | undefined}
-     */
-    hint() {
-        const ret = wasm.rusty2048web_hint(this.__wbg_ptr);
-        let v1;
-        if (ret[0] !== 0) {
-            v1 = getStringFromWasm0(ret[0], ret[1]).slice();
-            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
-        }
-        return v1;
-    }
-    /**
      * @param {string} theme_name
      */
     set_theme(theme_name) {
@@ -408,14 +426,6 @@ export class Rusty2048Web {
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
-    }
-    /**
-     * Get current theme information
-     * @returns {any}
-     */
-    get_theme() {
-        const ret = wasm.rusty2048web_get_theme(this.__wbg_ptr);
-        return ret;
     }
 }
 

@@ -151,44 +151,63 @@
 
 .actions {
     display: grid;
-    grid-template-columns: 1.25fr 1fr 1fr;
-    gap: 10px;
-}
-
-/* The side column is narrower than the phone layout: New game gets its own row */
-@media (min-width: 880px) {
-    .actions {
-        grid-template-columns: 1fr 1fr;
-    }
-
-    #newGame {
-        grid-column: 1 / -1;
-    }
+    /* New game, then the three power-ups as compact icon buttons */
+    grid-template-columns: 1fr repeat(3, 58px);
+    gap: 8px;
 }
 
 .actions .btn {
     white-space: nowrap;
 }
 
-.btn-hint {
+.btn-power {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding-inline: 12px;
+    gap: 8px;
+    padding-inline: 10px;
 }
 
-.btn-hint svg {
+.btn-power svg {
     flex: none;
     color: var(--hot);
 }
 
-.btn-hint:disabled svg {
+.btn-power:disabled svg {
     color: inherit;
 }
 
-/* Charges left this game */
-.hint-count {
+/* Labels are read aloud on phones and shown beside the icon on desktop */
+.btn-power .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* Hammer raised */
+.btn-power.is-active {
+    background: var(--hot);
+    color: var(--hot-ink);
+}
+
+.btn-power.is-active svg {
+    color: currentColor;
+    animation: hammer-ready 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes hammer-ready {
+    from { rotate: -14deg; }
+    to   { rotate: 8deg; }
+}
+
+/* Charges left this game, pinned to the button's corner */
+.power-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
     display: grid;
     place-items: center;
     min-width: 20px;
@@ -197,16 +216,51 @@
     border-radius: 999px;
     background: var(--hot);
     color: var(--hot-ink);
+    box-shadow: 0 0 0 2px var(--bg);
     font-weight: 700;
     font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
     line-height: 1;
+    font-variant-numeric: tabular-nums;
 }
 
-.btn-hint:disabled .hint-count {
-    background: color-mix(in oklab, var(--quiet-ink) 30%, transparent);
+.btn-power:disabled .power-count {
+    background: color-mix(in oklab, var(--quiet-ink) 30%, var(--bg));
     color: var(--quiet-ink);
 }
+
+.btn-power.is-active .power-count {
+    background: var(--hot-ink);
+    color: var(--hot);
+}
+
+/* Desktop side column: New game on its own row, power-ups with labels below */
+@media (min-width: 880px) {
+    .actions {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    #newGame {
+        grid-column: 1 / -1;
+    }
+
+    .btn-power {
+        flex-direction: column;
+        gap: 2px;
+        min-height: 64px;
+        padding-block: 8px;
+        font-size: var(--step--1);
+    }
+
+    .btn-power .btn-label {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+    }
+}
+
 
 .chip-btn {
     min-height: 36px;

@@ -192,6 +192,15 @@ impl Rusty2048Web {
         self.game.continue_game();
     }
 
+    /// Remove the tile at board index (row * 4 + col): the hammer power-up
+    pub fn remove_tile(&mut self, index: u32) -> Result<(), JsValue> {
+        let size = self.game.board().size();
+        let index = index as usize;
+        self.game
+            .remove_tile(index / size, index % size)
+            .map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
     /// The move the expectimax AI recommends ("up", "down", "left" or "right"),
     /// or None when no move is possible
     pub fn hint(&self) -> Option<String> {

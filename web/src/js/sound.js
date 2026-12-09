@@ -103,6 +103,44 @@ export class SoundManager {
         this._bell(BASE_FREQ * 2, 0.07, 0.6, 0.08);
     }
 
+    // Hammer blow: a heavy thud, a crunch of breaking metal, a last ring
+    smash(value) {
+        if (!this.enabled) return;
+        if (this._ready()) {
+            const t = this.ctx.currentTime;
+
+            const osc = this.ctx.createOscillator();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(130, t);
+            osc.frequency.exponentialRampToValueAtTime(45, t + 0.18);
+            const thud = this.ctx.createGain();
+            thud.gain.setValueAtTime(0.0001, t);
+            thud.gain.exponentialRampToValueAtTime(0.45, t + 0.005);
+            thud.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+            osc.connect(thud).connect(this.master);
+            osc.start(t);
+            osc.stop(t + 0.24);
+
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = this.noise;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(4200, t + 0.06);
+            filter.frequency.exponentialRampToValueAtTime(500, t + 0.3);
+            const crunch = this.ctx.createGain();
+            crunch.gain.setValueAtTime(0.0001, t + 0.06);
+            crunch.gain.exponentialRampToValueAtTime(0.3, t + 0.07);
+            crunch.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+            noise.connect(filter).connect(crunch).connect(this.master);
+            noise.start(t + 0.06);
+            noise.stop(t + 0.32);
+
+            const rank = Math.max(0, Math.log2(value || 2) - 1);
+            this._bell(BASE_FREQ * 2 ** (rank / 12), 0.07, 0.35, 0.06);
+        }
+        vibrate([25, 25, 45]);
+    }
+
     undo() {
         if (!this.enabled || !this._ready()) return;
         this._slide(0.6);

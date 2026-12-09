@@ -23,7 +23,7 @@ export class UIManager {
         this.updateGrid();
         this.updateStats({ animate: false });
         this.updateMessage();
-        this.updateUndoButton();
+        this.updatePowerButtons();
     }
 
     updateGrid() {
@@ -91,8 +91,11 @@ export class UIManager {
         const text = document.getElementById('overlayText');
         const primary = document.getElementById('overlayPrimary');
         const secondary = document.getElementById('overlaySecondary');
+        const tertiary = document.getElementById('overlayTertiary');
+        tertiary.hidden = true;
 
-        if (state !== 'won' && state !== 'game_over') {
+        // The overlay steps aside while the hammer is raised, so tiles can be picked
+        if ((state !== 'won' && state !== 'game_over') || this.game.smashing) {
             overlay.hidden = true;
             this.overlayState = null;
             return;
@@ -126,11 +129,23 @@ export class UIManager {
             const isRecord = score.current >= score.best && score.best > this.bestAtGameStart;
             title.textContent = this.t('overTitle');
             text.textContent = this.t(isRecord ? 'overRecord' : 'overText', { score: score.current });
-            primary.textContent = this.t('playAgain');
-            primary.onclick = () => this.game.handleNewGame();
-            secondary.textContent = this.t('undoLast');
-            secondary.onclick = () => this.game.handleUndo();
-            secondary.hidden = !this.game.game.can_undo();
+
+            // Offer the rescues first: smash a tile, or take the last move back
+            const { charges } = this.game;
+            const rescues = [];
+            if (charges.hammer > 0) {
+                rescues.push([this.t('smashRescue', { n: charges.hammer }), () => this.game.toggleHammer()]);
+            }
+            if (charges.undo > 0 && this.game.game.can_undo()) {
+                rescues.push([this.t('undoLastCount', { n: charges.undo }), () => this.game.handleUndo()]);
+            }
+            const buttons = [...rescues, [this.t('playAgain'), () => this.game.handleNewGame()]];
+            [primary, secondary, tertiary].forEach((button, i) => {
+                const entry = buttons[i];
+                button.hidden = !entry;
+                if (!entry) return;
+                [button.textContent, button.onclick] = entry;
+            });
         }
 
         const wasHidden = overlay.hidden;
@@ -142,24 +157,31 @@ export class UIManager {
         this.overlayState = state;
     }
 
-    updateUndoButton() {
-        const undo = document.getElementById('undo');
-        undo.disabled = !this.game.game.can_undo();
-        undo.title = this.game.isDaily() ? this.t('undoOffDaily') : '';
-        // Hints share every refresh point with undo
-        this.updateHintButton();
-    }
-
-    updateHintButton() {
-        const button = document.getElementById('hint');
+    // Undo, hint and hammer: charge badges, disabled states and labels
+    updatePowerButtons() {
         const daily = this.game.isDaily();
-        const left = this.game.hintsLeft;
-        button.disabled = daily || left <= 0 || this.game.game.get_state() === 'game_over';
-        button.title = daily ? this.t('hintOffDaily') : (left <= 0 ? this.t('hintsUsedUp') : '');
-        button.setAttribute('aria-label', daily ? this.t('hintOffDaily') : this.t('hintLabel', { n: left }));
-        const count = document.getElementById('hintCount');
-        count.textContent = left;
-        count.hidden = daily;
+        const charges = this.game.charges;
+        const over = this.game.game.get_state() === 'game_over';
+        const powers = [
+            { kind: 'undo', ready: this.game.game.can_undo(), off: 'undoOffDaily', usedUp: 'undosUsedUp', label: 'undoLabel' },
+            { kind: 'hint', ready: !over, off: 'hintOffDaily', usedUp: 'hintsUsedUp', label: 'hintLabel' },
+            { kind: 'hammer', ready: true, off: 'hammerOffDaily', usedUp: 'hammersUsedUp', label: 'hammerLabel' },
+        ];
+
+        for (const { kind, ready, off, usedUp, label } of powers) {
+            const button = document.getElementById(kind);
+            const left = charges[kind];
+            button.disabled = daily || left <= 0 || !ready;
+            button.title = daily ? this.t(off) : (left <= 0 ? this.t(usedUp) : '');
+            button.setAttribute('aria-label', daily ? this.t(off) : this.t(label, { n: left }));
+            const count = document.getElementById(`${kind}Count`);
+            count.textContent = left;
+            count.hidden = daily;
+        }
+
+        const hammer = document.getElementById('hammer');
+        hammer.setAttribute('aria-pressed', String(this.game.smashing));
+        hammer.classList.toggle('is-active', this.game.smashing);
     }
 
     // ===== Modes and the daily challenge =====
@@ -219,13 +241,19 @@ export class UIManager {
         }, 1000);
     }
 
-    showToast(message) {
+    // sticky: stay until hideToast() (used while the hammer is raised)
+    showToast(message, { sticky = false } = {}) {
         const toast = document.getElementById('toast');
         toast.textContent = message;
         toast.hidden = false;
         this.restartAnimation(toast, 'show');
         clearTimeout(this.toastTimer);
-        this.toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+        if (!sticky) this.toastTimer = setTimeout(() => this.hideToast(), 2600);
+    }
+
+    hideToast() {
+        clearTimeout(this.toastTimer);
+        document.getElementById('toast').hidden = true;
     }
 
     // ===== Sound =====
@@ -246,7 +274,7 @@ export class UIManager {
         this.applyTranslations();
         this.updateMessage();
         this.updateDailyPanel();
-        this.updateUndoButton();
+        this.updatePowerButtons();
         this.game.saveSettings();
     }
 

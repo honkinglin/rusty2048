@@ -8,15 +8,19 @@ import { SoundManager } from './sound.js';
 import * as daily from './daily.js';
 
 const MODES = ['classic', 'daily'];
-// Free AI hints per free-play game (the hook for rewarded ads later)
-const HINTS_PER_GAME = 3;
+// Free power-up charges per free-play game (the hook for rewarded ads later).
+// The daily challenge has none: everyone plays the same board on equal terms.
+const CHARGES_PER_GAME = { undo: 3, hint: 3, hammer: 2 };
+const freshCharges = () => ({ ...CHARGES_PER_GAME });
 
 export class GameCore {
     constructor() {
         this.game = null;
         this.previousBoard = null;
         this.mode = 'classic';
-        this.hintsLeft = HINTS_PER_GAME;
+        this.charges = freshCharges();
+        // True while the hammer is raised, waiting for a tile to be picked
+        this.smashing = false;
         // Daily challenge state: { date, number, seed, record }
         this.daily = null;
 
@@ -75,6 +79,7 @@ export class GameCore {
 
     switchMode(mode) {
         if (!MODES.includes(mode) || mode === this.mode) return;
+        this.cancelHammer();
         this.renderer.clearHint();
 
         this.saveGameState();
@@ -95,10 +100,12 @@ export class GameCore {
 
     restoreClassic() {
         this.game.start_game(undefined);
-        this.hintsLeft = HINTS_PER_GAME;
+        this.charges = freshCharges();
         const saved = this.storage.loadGameState();
         if (!saved) return;
-        if (Number.isInteger(saved.hintsLeft)) this.hintsLeft = saved.hintsLeft;
+        for (const kind of Object.keys(CHARGES_PER_GAME)) {
+            if (Number.isInteger(saved.charges?.[kind])) this.charges[kind] = saved.charges[kind];
+        }
         try {
             const board = Array.isArray(saved.board) ? saved.board : Array.from(saved.board);
             this.game.load_game(board, saved.score, saved.moves, saved.state);
@@ -167,7 +174,7 @@ export class GameCore {
 
         this.uiManager.updateStats();
         this.uiManager.updateMessage();
-        this.uiManager.updateUndoButton();
+        this.uiManager.updatePowerButtons();
         this.uiManager.updateDailyPanel();
         this.saveGameState();
     }
@@ -202,14 +209,16 @@ export class GameCore {
     }
 
     handleUndo() {
-        if (!this.game.can_undo()) return;
+        if (!this.canUse('undo') || !this.game.can_undo()) return;
+        this.cancelHammer();
         this.game.undo();
+        this.charges.undo -= 1;
         this.renderer.clearHint();
         this.sound.undo();
         this.uiManager.updateGrid();
         this.uiManager.updateStats({ animate: false });
         this.uiManager.updateMessage();
-        this.uiManager.updateUndoButton();
+        this.uiManager.updatePowerButtons();
         this.saveGameState();
     }
 
@@ -225,9 +234,10 @@ export class GameCore {
             this.game.start_game(this.daily.seed);
         } else {
             this.game.new_game();
-            this.hintsLeft = HINTS_PER_GAME;
+            this.charges = freshCharges();
             this.storage.clearGameState();
         }
+        this.cancelHammer();
         this.renderer.clearHint();
         this.uiManager.resetSessionStats();
         this.uiManager.updateDisplay();
@@ -236,17 +246,73 @@ export class GameCore {
     // Ask the AI for the best move and point at it. Free play only: the daily
     // board is the same for everyone, so it stays a fair contest.
     handleHint() {
-        if (this.isDaily() || this.hintsLeft <= 0) return;
-        if (this.game.get_state() === 'game_over') return;
+        if (!this.canUse('hint') || this.game.get_state() === 'game_over') return;
+        this.cancelHammer();
 
         const direction = this.game.hint();
         if (!direction) return;
 
-        this.hintsLeft -= 1;
+        this.charges.hint -= 1;
         const ui = this.uiManager;
         this.renderer.showHint(direction, ui.t('hintSays', { dir: ui.t(`dir_${direction}`) }));
         this.sound.hint();
-        ui.updateHintButton();
+        ui.updatePowerButtons();
+        this.saveGameState();
+    }
+
+    // Power-ups are a free-play feature with a few charges per game
+    canUse(kind) {
+        return !this.isDaily() && this.charges[kind] > 0;
+    }
+
+    // Raise the hammer (the next tile tapped is smashed), or lower it again
+    toggleHammer() {
+        if (this.smashing) {
+            this.cancelHammer();
+            return;
+        }
+        if (!this.canUse('hammer')) return;
+        this.smashing = true;
+        this.renderer.setSmashing(true);
+        this.renderer.clearHint();
+        this.uiManager.updateMessage();
+        this.uiManager.updatePowerButtons();
+        const touch = matchMedia('(pointer: coarse)').matches;
+        this.uiManager.showToast(this.uiManager.t(touch ? 'hammerPickTouch' : 'hammerPick'), { sticky: true });
+    }
+
+    cancelHammer() {
+        if (!this.smashing) return;
+        this.smashing = false;
+        this.renderer.setSmashing(false);
+        this.uiManager.hideToast();
+        this.uiManager.updateMessage();
+        this.uiManager.updatePowerButtons();
+    }
+
+    // Smash the tile at board index 0-15 (row * 4 + col)
+    smashAt(index) {
+        if (!this.smashing) return;
+        const board = this.game.get_board();
+        if (!board[index]) return; // an empty cell: keep the hammer raised
+
+        try {
+            this.game.remove_tile(index);
+        } catch {
+            return; // the last tile on the board stays
+        }
+
+        this.charges.hammer -= 1;
+        this.smashing = false;
+        this.renderer.setSmashing(false);
+        this.uiManager.hideToast();
+        this.renderer.smash(index % 4, Math.floor(index / 4));
+        this.sound.smash(board[index]);
+        this.previousBoard = this.game.get_board();
+
+        this.uiManager.updateStats({ animate: false });
+        this.uiManager.updateMessage();
+        this.uiManager.updatePowerButtons();
         this.saveGameState();
     }
 
@@ -298,7 +364,7 @@ export class GameCore {
             score: this.game.get_score(),
             moves: this.game.get_moves(),
             state: this.game.get_state(),
-            hintsLeft: this.hintsLeft,
+            charges: this.charges,
         });
     }
 

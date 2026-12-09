@@ -22,6 +22,8 @@ export class EventManager {
     }
 
     tryMove(direction) {
+        // Moving lowers a raised hammer
+        this.game.cancelHammer();
         if (this.game.game.get_state() === 'playing') {
             this.game.handleMove(direction);
         }
@@ -31,6 +33,11 @@ export class EventManager {
         document.addEventListener('keydown', (e) => {
             if (e.altKey || e.ctrlKey || e.metaKey) return;
             if (document.getElementById('confirmDialog').open) return;
+
+            if (e.key === 'Escape' && this.game.smashing) {
+                this.game.cancelHammer();
+                return;
+            }
 
             if (e.key === 'h' || e.key === 'H') {
                 this.game.handleHint();
@@ -52,6 +59,11 @@ export class EventManager {
 
         board.addEventListener('pointerdown', (e) => {
             if (e.button !== 0 || e.target.closest('.overlay')) return;
+            // With the hammer raised a tap picks the tile to smash instead of swiping
+            if (this.game.smashing) {
+                this.game.smashAt(this.cellIndexAt(e.clientX, e.clientY));
+                return;
+            }
             this.swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false };
             // Keep receiving moves if the finger leaves the board mid-swipe
             try {
@@ -84,10 +96,20 @@ export class EventManager {
         board.addEventListener('pointercancel', end);
     }
 
+    // Board index (row * 4 + col) of the cell under a screen point
+    cellIndexAt(clientX, clientY) {
+        const rect = document.getElementById('tiles').getBoundingClientRect();
+        const clamp = (v) => Math.min(3, Math.max(0, Math.floor(v)));
+        const col = clamp(((clientX - rect.left) / rect.width) * 4);
+        const row = clamp(((clientY - rect.top) / rect.height) * 4);
+        return row * 4 + col;
+    }
+
     setupButtonControls() {
         document.getElementById('newGame').addEventListener('click', () => this.requestNewGame());
         document.getElementById('undo').addEventListener('click', () => this.game.handleUndo());
         document.getElementById('hint').addEventListener('click', () => this.game.handleHint());
+        document.getElementById('hammer').addEventListener('click', () => this.game.toggleHammer());
         document.getElementById('langToggle').addEventListener('click', () => this.game.toggleLanguage());
         document.getElementById('soundToggle').addEventListener('click', () => this.game.toggleSound());
 
