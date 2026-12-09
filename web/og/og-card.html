@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<!--
+  Source for public/og-image.jpg, the 1200x630 link preview card.
+  Re-render after editing:  web/og/render.sh  (needs Google Chrome)
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+    @font-face {
+        font-family: "Big Shoulders Display";
+        src: url("../src/fonts/big-shoulders-display-latin.woff2") format("woff2");
+        font-weight: 700 900;
+    }
+    @font-face {
+        font-family: "Figtree";
+        src: url("../src/fonts/figtree-latin.woff2") format("woff2");
+        font-weight: 400 700;
+    }
+
+    :root {
+        --bg: #123536;
+        --ink: #e8f1ee;
+        --ink-dim: #93b3ae;
+        --tray: #0b2425;
+        --tray-edge: #2a5250;
+        --cell: #173f3f;
+        --hot: #f08a24;
+        --display: "Big Shoulders Display", Impact, sans-serif;
+        --body: "Figtree", "PingFang SC", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; }
+
+    html, body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+    }
+
+    body {
+        position: relative;
+        font-family: var(--body);
+        color: var(--ink);
+        background:
+            radial-gradient(ellipse 60% 75% at 78% 50%, rgba(240, 138, 36, 0.22), transparent 70%),
+            radial-gradient(ellipse 70% 80% at 20% 40%, #1f504d, transparent 70%),
+            var(--bg);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- Copy ---------- */
+
+    .copy {
+        position: absolute;
+        left: 80px;
+        top: 0;
+        bottom: 0;
+        width: 620px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 24px;
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+    }
+
+    .ingot {
+        display: grid;
+        place-items: center;
+        width: 66px;
+        height: 66px;
+        border-radius: 15px;
+        font: 900 26px/1 var(--display);
+        color: #6a2600;
+        background: linear-gradient(180deg, #fff6dc, #ffebb0 55%, #e9c98a);
+        box-shadow:
+            inset 0 2px 0 rgba(255, 255, 255, 0.5),
+            inset 0 -3px 0 rgba(0, 0, 0, 0.2),
+            0 0 34px rgba(255, 224, 138, 0.55);
+    }
+
+    .brand-word {
+        font: 800 40px/1 var(--display);
+        letter-spacing: 0.02em;
+    }
+
+    h1 {
+        font: 900 100px/1 var(--display);
+        letter-spacing: 0.005em;
+        text-transform: uppercase;
+    }
+
+    h1 em {
+        font-style: normal;
+        color: #ffe08a;
+        text-shadow: 0 0 40px rgba(255, 178, 61, 0.6);
+    }
+
+    .tagline {
+        font-size: 26px;
+        line-height: 1.35;
+        color: var(--ink-dim);
+    }
+
+    .chips {
+        display: flex;
+        gap: 12px;
+    }
+
+    .chip {
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 22px;
+        background: rgba(232, 241, 238, 0.1);
+    }
+
+    .chip.hot {
+        background: var(--hot);
+        color: #2b1302;
+    }
+
+    /* ---------- Board ---------- */
+
+    .board {
+        --tile: 118px;
+        --gap: 14px;
+
+        position: absolute;
+        right: 70px;
+        top: 50%;
+        display: grid;
+        grid-template-columns: repeat(3, var(--tile));
+        gap: var(--gap);
+        padding: var(--gap);
+        border-radius: 26px;
+        background: linear-gradient(180deg, #102e2f, var(--tray) 40%);
+        border: 1px solid var(--tray-edge);
+        box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.7);
+        transform: translateY(-50%) rotate(-6deg);
+    }
+
+    .tile {
+        display: grid;
+        place-items: center;
+        width: var(--tile);
+        height: var(--tile);
+        border-radius: 14px;
+        font: 800 var(--size, 64px)/1 var(--display);
+        color: var(--fg);
+        background: linear-gradient(180deg,
+            color-mix(in oklab, var(--bg-t) 78%, white),
+            var(--bg-t) 42%,
+            color-mix(in oklab, var(--bg-t) 84%, black));
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.28),
+            inset 0 -4px 0 rgba(0, 0, 0, 0.22),
+            0 0 calc(var(--heat, 0) * 40px) calc(var(--heat, 0) * 4px)
+                color-mix(in oklab, var(--glow, transparent) 72%, transparent);
+        text-shadow: 0 0 calc(var(--heat, 0) * 16px) color-mix(in oklab, var(--glow, transparent) 60%, transparent);
+    }
+
+    .empty {
+        background: var(--cell);
+        box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.32);
+    }
+
+    .v8    { --bg-t: #8a6446; --fg: #fbebdc; }
+    .v16   { --bg-t: #a4552f; --fg: #fff1e6; }
+    .v32   { --bg-t: #bf4426; --fg: #fff; --glow: #ff5a2e; --heat: 0.12; }
+    .v64   { --bg-t: #d6342a; --fg: #fff; --glow: #ff4a2e; --heat: 0.22; }
+    .v128  { --bg-t: #e35e26; --fg: #fff; --glow: #ff7a2e; --heat: 0.38; --size: 56px; }
+    .v256  { --bg-t: #ee7e22; --fg: #fff; --glow: #ff9536; --heat: 0.5;  --size: 56px; }
+    .v512  { --bg-t: #f59e1c; --fg: #fff; --glow: #ffb23d; --heat: 0.64; --size: 56px; }
+    .v1024 { --bg-t: #fac23c; --fg: #3b1704; --glow: #ffd25e; --heat: 0.8; --size: 46px; }
+    .v2048 { --bg-t: #ffebb0; --fg: #6a2600; --glow: #ffe08a; --heat: 1;   --size: 46px; }
+
+    /* Sparks flying off the 2048 ingot */
+    .spark {
+        position: absolute;
+        border-radius: 50%;
+        background: #fff3cf;
+        box-shadow: 0 0 10px 2px rgba(255, 190, 80, 0.9);
+    }
+</style>
+</head>
+<body>
+    <div class="copy">
+        <div class="brand">
+            <div class="ingot">2048</div>
+            <div class="brand-word">Rusty</div>
+        </div>
+        <h1>Slide, merge,<br>forge <em>2048</em></h1>
+        <p class="tagline">The number-merge puzzle, free in your browser.<br>在线免费玩，每天一道新挑战</p>
+        <div class="chips">
+            <span class="chip hot">Play free</span>
+            <span class="chip">Daily challenge</span>
+            <span class="chip">AI hints</span>
+        </div>
+    </div>
+
+    <div class="board">
+        <div class="tile v8">8</div>
+        <div class="tile v16">16</div>
+        <div class="tile v32">32</div>
+        <div class="tile v256">256</div>
+        <div class="tile v128">128</div>
+        <div class="tile v64">64</div>
+        <div class="tile v512">512</div>
+        <div class="tile v1024">1024</div>
+        <div class="tile v2048">2048</div>
+    </div>
+
+    <span class="spark" style="right: 74px;  bottom: 150px; width: 9px; height: 9px;"></span>
+    <span class="spark" style="right: 52px;  bottom: 196px; width: 6px; height: 6px;"></span>
+    <span class="spark" style="right: 128px; bottom: 74px;  width: 7px; height: 7px;"></span>
+    <span class="spark" style="right: 44px;  bottom: 104px; width: 5px; height: 5px;"></span>
+    <span class="spark" style="right: 196px; bottom: 58px;  width: 5px; height: 5px;"></span>
+</body>
+</html>
