@@ -98,15 +98,17 @@ impl Board {
 
     /// Get all empty positions
     pub fn empty_positions(&self) -> Vec<(usize, usize)> {
-        let mut positions = Vec::new();
-        for row in 0..self.size {
-            for col in 0..self.size {
-                if self.tiles[row][col].is_empty() {
-                    positions.push((row, col));
-                }
-            }
-        }
-        positions
+        self.tiles
+            .iter()
+            .enumerate()
+            .flat_map(|(row, tiles)| {
+                tiles
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, tile)| tile.is_empty())
+                    .map(move |(col, _)| (row, col))
+            })
+            .collect()
     }
 
     /// Check if board is full
