@@ -622,8 +622,16 @@ mod tests {
         let mut game = Game::new(config).unwrap();
         let initial_score = game.score().current();
 
-        // Make a move
-        game.make_move(Direction::Left).unwrap();
+        // Make a move; a random board may not slide in every direction
+        let moved = [
+            Direction::Left,
+            Direction::Right,
+            Direction::Up,
+            Direction::Down,
+        ]
+        .into_iter()
+        .any(|dir| game.make_move(dir).unwrap());
+        assert!(moved, "a fresh board always has a legal move");
 
         // Undo the move
         game.undo().unwrap();
